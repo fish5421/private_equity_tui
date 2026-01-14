@@ -58,12 +58,24 @@ export type ListingsSearchOptions = {
   verified?: boolean;
   recast?: boolean;
   locations?: string[];
+  minCoc?: number;
+  maxCoc?: number;
+  minIrr?: number;
+  maxIrr?: number;
+  minDscr?: number;
+  maxDscr?: number;
+  minMoic?: number;
+  maxMoic?: number;
+  minDaysOnMarket?: number;
+  maxDaysOnMarket?: number;
+  limit?: number;
 };
 
 export type ListingsServiceOptions = {
   client?: DynamoDBDocumentClient;
   tableName?: string;
   now?: () => Date;
+  scanLimit?: number;
 };
 
 const toListing = (item: ListingItem): Listing => ({
@@ -118,6 +130,22 @@ const normalizeList = (values?: string[]): string[] | undefined => {
   }
   const normalized = values.map((value) => value.trim()).filter(Boolean);
   return normalized.length > 0 ? normalized : undefined;
+};
+
+const normalizeLimit = (value?: number): number | undefined => {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    return undefined;
+  }
+  const normalized = Math.floor(value);
+  return normalized >= 0 ? normalized : undefined;
+};
+
+const normalizePageLimit = (value?: number): number | undefined => {
+  const normalized = normalizeLimit(value);
+  if (typeof normalized === "number" && normalized > 0) {
+    return normalized;
+  }
+  return undefined;
 };
 
 const matchesNumericRange = (value: number | undefined, min?: number, max?: number): boolean => {
@@ -178,36 +206,68 @@ const matchesFilters = (listing: Listing, options: ListingsSearchOptions): boole
   return true;
 };
 
-const scanListings = async (
+const matchesComputedFilters = (
+  listing: ProcessedListing,
+  options: ListingsSearchOptions
+): boolean => {
+  if (!matchesNumericRange(listing.cashOnCashReturn, options.minCoc, options.maxCoc)) {
+    return false;
+  }
+
+  if (!matchesNumericRange(listing.irr5yrUnlevered, options.minIrr, options.maxIrr)) {
+    return false;
+  }
+
+  if (!matchesNumericRange(listing.dscr, options.minDscr, options.maxDscr)) {
+    return false;
+  }
+
+  if (!matchesNumericRange(listing.moic, options.minMoic, options.maxMoic)) {
+    return false;
+  }
+
+  if (!matchesNumericRange(listing.daysOnMarket, options.minDaysOnMarket, options.maxDaysOnMarket)) {
+    return false;
+  }
+
+  return true;
+};
+
+const scanListingsPage = async (
   client: DynamoDBDocumentClient,
-  tableName: string
-): Promise<ListingItem[]> => {
-  const items: ListingItem[] = [];
-  let lastKey: Record<string, unknown> | undefined;
-
-  do {
-    const response = await client.send(
-      new ScanCommand({
-        TableName: tableName,
-        ExclusiveStartKey: lastKey,
-        FilterExpression: "begins_with(#pk, :pk)",
-        ExpressionAttributeNames: {
-          "#pk": "PK"
-        },
-        ExpressionAttributeValues: {
-          ":pk": "BUSINESS#"
-        }
-      })
-    );
-
-    if (response.Items) {
-      items.push(...(response.Items as ListingItem[]));
+  tableName: string,
+  startKey?: Record<string, unknown>,
+  limit?: number
+): Promise<{ items: ListingItem[]; lastKey?: Record<string, unknown> }> => {
+  const scanInput: {
+    TableName: string;
+    ExclusiveStartKey?: Record<string, unknown>;
+    FilterExpression: string;
+    ExpressionAttributeNames: Record<string, string>;
+    ExpressionAttributeValues: Record<string, string>;
+    Limit?: number;
+  } = {
+    TableName: tableName,
+    ExclusiveStartKey: startKey,
+    FilterExpression: "begins_with(#pk, :pk)",
+    ExpressionAttributeNames: {
+      "#pk": "PK"
+    },
+    ExpressionAttributeValues: {
+      ":pk": "BUSINESS#"
     }
+  };
 
-    lastKey = response.LastEvaluatedKey;
-  } while (lastKey);
+  if (typeof limit === "number") {
+    scanInput.Limit = limit;
+  }
 
-  return items;
+  const response = await client.send(new ScanCommand(scanInput));
+
+  return {
+    items: (response.Items ?? []) as ListingItem[],
+    lastKey: response.LastEvaluatedKey
+  };
 };
 
 export const listingsService = {
@@ -227,13 +287,55 @@ export const listingsService = {
       types: normalizeList(options.types),
       locations: normalizeList(options.locations)
     };
-
-    const items = await scanListings(client, tableName);
-    const listings = items
-      .map(toListing)
-      .filter((listing) => matchesFilters(listing, normalizedOptions));
     const nowValue = now();
+    const totalLimit = normalizeLimit(normalizedOptions.limit);
 
-    return listings.map((listing) => toProcessedListing(listing, nowValue));
+    if (totalLimit === 0) {
+      return [];
+    }
+
+    const configuredScanLimit = normalizePageLimit(serviceOptions.scanLimit);
+    const pageLimit =
+      typeof configuredScanLimit === "number"
+        ? typeof totalLimit === "number"
+          ? Math.min(configuredScanLimit, totalLimit)
+          : configuredScanLimit
+        : typeof totalLimit === "number" && totalLimit > 0
+          ? totalLimit
+          : undefined;
+
+    const results: ProcessedListing[] = [];
+    let lastKey: Record<string, unknown> | undefined;
+
+    do {
+      const { items, lastKey: nextKey } = await scanListingsPage(
+        client,
+        tableName,
+        lastKey,
+        pageLimit
+      );
+
+      for (const item of items) {
+        const listing = toListing(item);
+        if (!matchesFilters(listing, normalizedOptions)) {
+          continue;
+        }
+
+        const processed = toProcessedListing(listing, nowValue);
+        if (!matchesComputedFilters(processed, normalizedOptions)) {
+          continue;
+        }
+
+        results.push(processed);
+
+        if (typeof totalLimit === "number" && results.length >= totalLimit) {
+          return results.slice(0, totalLimit);
+        }
+      }
+
+      lastKey = nextKey;
+    } while (lastKey);
+
+    return results;
   }
 };

@@ -30,6 +30,9 @@
 - Added `listingsService.searchListings` with derived metrics plus CLI `pe listings search` filters/output modes.
 - Added integration coverage against seeded listings and ran tests with single-threaded integration config.
 - Ran `pnpm test:harness`, `pnpm typecheck`, and `pnpm test`.
+- Added computed metric filters + result limiting with paginated scans in `listingsService.searchListings`, plus new CLI flags for CoC/IRR/DSCR/MOIC/days filters and `--limit`.
+- Added integration coverage for computed filter pagination and scan filter-expression safety.
+- Ran `pnpm test:harness`, `pnpm typecheck`, `pnpm test:integration -- tests/integration/listingsSearch.test.ts`, and `pnpm test`.
 
 ## Blockers
 - None.

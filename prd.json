@@ -134,9 +134,9 @@
         "Integration test verifies post-fetch filtering"
       ],
       "priority": 9,
-      "passes": false,
+      "passes": true,
       "notes": "",
-      "status": "pending"
+      "status": "completed"
     },
     {
       "id": "US-010",

@@ -15,9 +15,20 @@ type ListingsSearchCommandOptions = {
   maxProfit?: string;
   minRevenue?: string;
   maxRevenue?: string;
+  minCoc?: string;
+  maxCoc?: string;
+  minIrr?: string;
+  maxIrr?: string;
+  minDscr?: string;
+  maxDscr?: string;
+  minMoic?: string;
+  maxMoic?: string;
+  minDaysOnMarket?: string;
+  maxDaysOnMarket?: string;
   verified?: boolean;
   recast?: boolean;
   locations?: string[];
+  limit?: string;
 };
 
 const collectListValues = (value: string, previous: string[] | undefined): string[] => {
@@ -35,6 +46,17 @@ const parseOptionalNumber = (value: unknown, label: string): number | undefined 
   const parsed = Number(value);
   if (!Number.isFinite(parsed)) {
     throw new Error(`${label} must be a number.`);
+  }
+  return parsed;
+};
+
+const parseOptionalInteger = (value: unknown, label: string): number | undefined => {
+  if (typeof value === "undefined") {
+    return undefined;
+  }
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || !Number.isInteger(parsed) || parsed < 1) {
+    throw new Error(`${label} must be a positive integer.`);
   }
   return parsed;
 };
@@ -100,9 +122,20 @@ const buildSearchOptions = (options: ListingsSearchCommandOptions): ListingsSear
   maxProfit: parseOptionalNumber(options.maxProfit, "max-profit"),
   minRevenue: parseOptionalNumber(options.minRevenue, "min-revenue"),
   maxRevenue: parseOptionalNumber(options.maxRevenue, "max-revenue"),
+  minCoc: parseOptionalNumber(options.minCoc, "min-coc"),
+  maxCoc: parseOptionalNumber(options.maxCoc, "max-coc"),
+  minIrr: parseOptionalNumber(options.minIrr, "min-irr"),
+  maxIrr: parseOptionalNumber(options.maxIrr, "max-irr"),
+  minDscr: parseOptionalNumber(options.minDscr, "min-dscr"),
+  maxDscr: parseOptionalNumber(options.maxDscr, "max-dscr"),
+  minMoic: parseOptionalNumber(options.minMoic, "min-moic"),
+  maxMoic: parseOptionalNumber(options.maxMoic, "max-moic"),
+  minDaysOnMarket: parseOptionalNumber(options.minDaysOnMarket, "min-days-on-market"),
+  maxDaysOnMarket: parseOptionalNumber(options.maxDaysOnMarket, "max-days-on-market"),
   verified: options.verified,
   recast: options.recast,
-  locations: normalizeListOption(options.locations)
+  locations: normalizeListOption(options.locations),
+  limit: parseOptionalInteger(options.limit, "limit")
 });
 
 export const registerListingsCommands = (program: Command) => {
@@ -118,9 +151,20 @@ export const registerListingsCommands = (program: Command) => {
     .option("--max-profit <number>", "Maximum annual profit")
     .option("--min-revenue <number>", "Minimum annual revenue")
     .option("--max-revenue <number>", "Maximum annual revenue")
+    .option("--min-coc <number>", "Minimum cash-on-cash return")
+    .option("--max-coc <number>", "Maximum cash-on-cash return")
+    .option("--min-irr <number>", "Minimum unlevered IRR (5yr)")
+    .option("--max-irr <number>", "Maximum unlevered IRR (5yr)")
+    .option("--min-dscr <number>", "Minimum debt service coverage ratio")
+    .option("--max-dscr <number>", "Maximum debt service coverage ratio")
+    .option("--min-moic <number>", "Minimum MOIC")
+    .option("--max-moic <number>", "Maximum MOIC")
+    .option("--min-days-on-market <number>", "Minimum days on market")
+    .option("--max-days-on-market <number>", "Maximum days on market")
     .option("--verified", "Only include verified listings")
     .option("--recast", "Only include recast listings")
     .option("--locations <location>", "Filter by location (repeatable)", collectListValues)
+    .option("--limit <number>", "Limit number of results returned")
     .action(async (options: ListingsSearchCommandOptions, command: Command) => {
       try {
         const outputMode = await resolveOutputMode(command.optsWithGlobals<CliOutputOptions>());

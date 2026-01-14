@@ -1,4 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
+import { ScanCommand } from "@aws-sdk/lib-dynamodb";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { seedListings } from "../../scripts/db/seed.js";
 import { listingsService } from "../../src/services/listings.js";
 import { createTestDynamoClient } from "../helpers/dynamodb/client.js";
@@ -58,6 +60,39 @@ describe("listingsService.searchListings", () => {
       expect(listing.irr5yrUnlevered).toBeCloseTo(expectedIrr, 6);
       expect(listing.dscr).toBeCloseTo(expectedDscr, 6);
       expect(listing.daysOnMarket).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it("applies computed metric filters and paginates to fill the limit", async () => {
+    const sendSpy = vi.fn(client.send.bind(client));
+    const spyClient = { send: sendSpy } as unknown as DynamoDBDocumentClient;
+
+    const results = await listingsService.searchListings(
+      {
+        minCoc: 0.23,
+        limit: 20
+      },
+      {
+        client: spyClient,
+        now: () => new Date("2026-01-14T00:00:00Z"),
+        scanLimit: 5
+      }
+    );
+
+    expect(results).toHaveLength(20);
+
+    for (const listing of results) {
+      expect(listing.cashOnCashReturn).toBeGreaterThanOrEqual(0.23);
+    }
+
+    expect(sendSpy.mock.calls.length).toBeGreaterThan(1);
+
+    for (const [command] of sendSpy.mock.calls) {
+      expect(command).toBeInstanceOf(ScanCommand);
+      const filterExpression = (command as ScanCommand).input.FilterExpression ?? "";
+      expect(filterExpression).not.toMatch(
+        /cashOnCashReturn|irr5yrUnlevered|moic|dscr|daysOnMarket/
+      );
     }
   });
 });
