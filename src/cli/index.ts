@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { Command } from "commander";
 import { getConfigValue, setConfigValue } from "../services/config/store.js";
 import { formatOutput, resolveOutputMode, type CliOutputOptions } from "./output.js";
+import { registerAnalysisCommands } from "./analysis.js";
 import { registerListingsCommands } from "./listings.js";
 import { registerPrefsCommands } from "./prefs.js";
 
@@ -50,6 +51,7 @@ const createProgram = (): Command => {
 
   registerListingsCommands(program);
   registerPrefsCommands(program);
+  registerAnalysisCommands(program);
   const configCommand = program.command("config").description("Manage CLI configuration");
   configCommand
     .command("set")
@@ -90,7 +92,6 @@ const createProgram = (): Command => {
         process.exitCode = 1;
       }
     });
-  program.command("analysis").description("Run scenario analysis");
   program.command("pipeline").description("Track pipeline stages");
   program.command("report").description("Generate reports");
   program.command("tui").description("Launch the interactive TUI");

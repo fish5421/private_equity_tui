@@ -44,6 +44,8 @@
 - Ran `pnpm typecheck` and `pnpm test`.
 - Added notes/tags preference updates with `pe prefs note` and `pe prefs tag`, plus integration coverage for notes and tags.
 - Ran `pnpm typecheck` and `pnpm test`.
+- Added scenario analysis service + CLI `pe analysis run` with leverage/hold/exit multiple delta, plus unit coverage for metrics.
+- Ran `pnpm typecheck` and `pnpm test`.
 
 ## Blockers
 - None.
