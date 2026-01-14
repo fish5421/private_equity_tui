@@ -3,6 +3,7 @@ import { ScanCommand } from "@aws-sdk/lib-dynamodb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { seedListings } from "../../scripts/db/seed.js";
 import { listingsService } from "../../src/services/listings.js";
+import { UserPreferencesService } from "../../src/services/dynamodb/preferences.js";
 import { createTestDynamoClient } from "../helpers/dynamodb/client.js";
 import { truncateTable } from "../helpers/dynamodb/truncateTable.js";
 
@@ -61,6 +62,35 @@ describe("listingsService.searchListings", () => {
       expect(listing.dscr).toBeCloseTo(expectedDscr, 6);
       expect(listing.daysOnMarket).toBeGreaterThanOrEqual(0);
     }
+  });
+
+  it("excludes dismissed listings by default and includes them when requested", async () => {
+    const preferences = new UserPreferencesService({
+      client,
+      tableName: listingsTableName
+    });
+
+    await preferences.dismissListing("saas-001");
+
+    const defaultResults = await listingsService.searchListings(
+      {},
+      {
+        client,
+        now: () => new Date("2026-01-14T00:00:00Z")
+      }
+    );
+
+    expect(defaultResults.map((listing) => listing.id)).not.toContain("saas-001");
+
+    const includeDismissedResults = await listingsService.searchListings(
+      { includeDismissed: true },
+      {
+        client,
+        now: () => new Date("2026-01-14T00:00:00Z")
+      }
+    );
+
+    expect(includeDismissedResults.map((listing) => listing.id)).toContain("saas-001");
   });
 
   it("applies computed metric filters and paginates to fill the limit", async () => {

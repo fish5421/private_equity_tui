@@ -76,6 +76,7 @@ export type ListingsSearchOptions = {
   maxMoic?: number;
   minDaysOnMarket?: number;
   maxDaysOnMarket?: number;
+  includeDismissed?: boolean;
   limit?: number;
 };
 
@@ -213,6 +214,10 @@ const matchesFilters = (listing: Listing, options: ListingsSearchOptions): boole
     if (!matches) {
       return false;
     }
+  }
+
+  if (!options.includeDismissed && listing.isDismissed) {
+    return false;
   }
 
   return true;

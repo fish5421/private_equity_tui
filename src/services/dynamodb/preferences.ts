@@ -54,6 +54,20 @@ export class UserPreferencesService {
     await this.updateListing(listingId, { IsShortlisted: false });
   }
 
+  async dismissListing(listingId: string): Promise<void> {
+    if (!listingId) {
+      throw new Error("Listing id is required");
+    }
+    await this.updateListing(listingId, { IsDismissed: true, IsShortlisted: false });
+  }
+
+  async undismissListing(listingId: string): Promise<void> {
+    if (!listingId) {
+      throw new Error("Listing id is required");
+    }
+    await this.updateListing(listingId, { IsDismissed: false });
+  }
+
   private async updateListing(listingId: string, updates: Record<string, unknown>): Promise<void> {
     const updateExpression = buildUpdateExpression(updates);
 

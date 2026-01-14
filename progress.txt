@@ -45,3 +45,6 @@
 
 ## Blockers
 - None.
+- Added dismiss/undismiss preference updates with CLI commands, clearing shortlist on dismiss.
+- Defaulted listing search to exclude dismissed items with a `--include-dismissed` override and added integration coverage.
+- Ran `pnpm typecheck` and `pnpm test`.

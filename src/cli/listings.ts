@@ -33,6 +33,7 @@ type ListingsSearchCommandOptions = {
   verified?: boolean;
   recast?: boolean;
   locations?: string[];
+  includeDismissed?: boolean;
   limit?: string;
 };
 
@@ -177,6 +178,7 @@ const buildSearchOptions = (options: ListingsSearchCommandOptions): ListingsSear
   verified: options.verified,
   recast: options.recast,
   locations: normalizeListOption(options.locations),
+  includeDismissed: options.includeDismissed,
   limit: parseOptionalInteger(options.limit, "limit")
 });
 
@@ -318,6 +320,7 @@ export const registerListingsCommands = (program: Command) => {
     .option("--verified", "Only include verified listings")
     .option("--recast", "Only include recast listings")
     .option("--locations <location>", "Filter by location (repeatable)", collectListValues)
+    .option("--include-dismissed", "Include dismissed listings in results")
     .option("--limit <number>", "Limit number of results returned")
     .action(async (options: ListingsSearchCommandOptions, command: Command) => {
       try {
