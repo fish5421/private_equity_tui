@@ -1,12 +1,24 @@
 import type { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 import { GetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { getDocumentClient } from "./client.js";
+import type { ScenarioMetrics, ScenarioParams } from "../analysis.js";
 
 const DEFAULT_TABLE_NAME = "microacquire-listings";
 
 export type UserPreferencesServiceOptions = {
   client?: DynamoDBDocumentClient;
   tableName?: string;
+  now?: () => Date;
+};
+
+export type SavedAnalysisRecord = {
+  params: ScenarioParams;
+  results: ScenarioMetrics;
+  savedAt: string;
+};
+
+export type SavedAnalysis = SavedAnalysisRecord & {
+  id: string;
 };
 
 const buildUpdateExpression = (updates: Record<string, unknown>) => {
@@ -45,13 +57,39 @@ const normalizeTagList = (tags: unknown): string[] => {
   return Array.from(new Set(cleaned));
 };
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null;
+
+const normalizeAnalysisRecord = (value: unknown): SavedAnalysisRecord | null => {
+  if (!isRecord(value)) {
+    return null;
+  }
+  const params = value.params;
+  const results = value.results;
+  const savedAt = value.savedAt;
+  if (!isRecord(params) || !isRecord(results) || typeof savedAt !== "string") {
+    return null;
+  }
+  const trimmedSavedAt = savedAt.trim();
+  if (!trimmedSavedAt) {
+    return null;
+  }
+  return {
+    params: params as ScenarioParams,
+    results: results as ScenarioMetrics,
+    savedAt: trimmedSavedAt
+  };
+};
+
 export class UserPreferencesService {
   private client: DynamoDBDocumentClient;
   private tableName: string;
+  private now: () => Date;
 
   constructor(options: UserPreferencesServiceOptions = {}) {
     this.client = options.client ?? getDocumentClient();
     this.tableName = options.tableName ?? process.env.DYNAMODB_TABLE_NAME ?? DEFAULT_TABLE_NAME;
+    this.now = options.now ?? (() => new Date());
   }
 
   async addToShortlist(listingId: string): Promise<void> {
@@ -132,6 +170,62 @@ export class UserPreferencesService {
     const nextTags = normalizeTagList(existingTags.filter((entry) => entry !== normalizedTag));
     await this.updateListing(listingId, { UserTags: nextTags });
     return nextTags;
+  }
+
+  async saveAnalysisResults(
+    listingId: string,
+    params: ScenarioParams,
+    results: ScenarioMetrics
+  ): Promise<SavedAnalysis> {
+    if (!listingId) {
+      throw new Error("Listing id is required");
+    }
+    if (!isRecord(params)) {
+      throw new Error("Analysis params are required");
+    }
+    if (!isRecord(results)) {
+      throw new Error("Analysis results are required");
+    }
+
+    const record: SavedAnalysisRecord = {
+      params,
+      results,
+      savedAt: this.now().toISOString()
+    };
+
+    await this.updateListing(listingId, { LastAnalysis: record });
+    return { id: listingId, ...record };
+  }
+
+  async getAnalysisResults(listingId: string): Promise<SavedAnalysis | null> {
+    if (!listingId) {
+      throw new Error("Listing id is required");
+    }
+
+    const response = await this.client.send(
+      new GetCommand({
+        TableName: this.tableName,
+        Key: {
+          PK: `BUSINESS#${listingId}`,
+          SK: `METADATA#${listingId}`
+        },
+        ProjectionExpression: "LastAnalysis"
+      })
+    );
+
+    if (!response.Item) {
+      return null;
+    }
+
+    const record = normalizeAnalysisRecord(
+      (response.Item as { LastAnalysis?: unknown }).LastAnalysis
+    );
+
+    if (!record) {
+      return null;
+    }
+
+    return { id: listingId, ...record };
   }
 
   private async getTags(listingId: string): Promise<string[]> {

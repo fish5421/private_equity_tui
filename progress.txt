@@ -3,6 +3,7 @@
 - NodeNext requires explicit `.js` extensions on relative imports.
 - Ink UI tests should use the custom `tests/helpers/ink/render.ts` renderer (PassThrough streams with stdin `ref`/`unref`).
 - Use `tests/utils/freezeTime.ts` to pin Date.now (defaults to 2026-01-14T00:00:00Z) in time-based tests.
+- `UserPreferencesService` accepts a `now` option for deterministic timestamps in tests.
 - Mock LLM responses live in `tests/fixtures/llm/*.json`; set `PE_LLM_PROVIDER=mock` (optionally `PE_LLM_FIXTURES_DIR`) for deterministic fixtures.
 - CLI entrypoint is `src/cli/index.ts` and is invoked by `bin/pe.js` via `node --import tsx`.
 - Integration tests run single-threaded (see `vitest.integration.config.ts`) to avoid DynamoDB Local table contention.
@@ -51,4 +52,7 @@
 - None.
 - Added dismiss/undismiss preference updates with CLI commands, clearing shortlist on dismiss.
 - Defaulted listing search to exclude dismissed items with a `--include-dismissed` override and added integration coverage.
+- Ran `pnpm typecheck` and `pnpm test`.
+- Added analysis save/get persistence via `UserPreferencesService` with `LastAnalysis` payloads and new `pe analysis save/get` commands.
+- Added integration coverage for saving/retrieving analysis results.
 - Ran `pnpm typecheck` and `pnpm test`.

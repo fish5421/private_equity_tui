@@ -99,6 +99,7 @@ GSI1_SK: "BUSINESS#123"
 ### Listing Preferences
 
 - Listing preference attributes live on the listing item (`IsShortlisted`, `IsDismissed`, `UserNotes`, `UserTags`) and are mapped to camelCase in `toListing`.
+- `UserPreferencesService` accepts a `now` option for deterministic timestamps when saving analysis results.
 
 ### Test Patterns
 
