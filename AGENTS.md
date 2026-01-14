@@ -96,6 +96,10 @@ GSI1_PK: "TYPE#saas"
 GSI1_SK: "BUSINESS#123"
 ```
 
+### Listing Preferences
+
+- Listing preference attributes live on the listing item (`IsShortlisted`, `IsDismissed`, `UserNotes`, `UserTags`) and are mapped to camelCase in `toListing`.
+
 ### Test Patterns
 
 ```typescript

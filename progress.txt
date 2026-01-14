@@ -6,6 +6,7 @@
 - Mock LLM responses live in `tests/fixtures/llm/*.json`; set `PE_LLM_PROVIDER=mock` (optionally `PE_LLM_FIXTURES_DIR`) for deterministic fixtures.
 - CLI entrypoint is `src/cli/index.ts` and is invoked by `bin/pe.js` via `node --import tsx`.
 - Integration tests run single-threaded (see `vitest.integration.config.ts`) to avoid DynamoDB Local table contention.
+- Listing preference attributes are stored on listing items as `IsShortlisted`, `IsDismissed`, `UserNotes`, and `UserTags`, mapped to camelCase fields in `toListing`.
 
 ## Progress
 - Renamed the Docker Compose service to `dynamodb-local` and aligned scripts/docs.
@@ -33,6 +34,9 @@
 - Added computed metric filters + result limiting with paginated scans in `listingsService.searchListings`, plus new CLI flags for CoC/IRR/DSCR/MOIC/days filters and `--limit`.
 - Added integration coverage for computed filter pagination and scan filter-expression safety.
 - Ran `pnpm test:harness`, `pnpm typecheck`, `pnpm test:integration -- tests/integration/listingsSearch.test.ts`, and `pnpm test`.
+- Added `getListingById` query + `pe listings show` command with preference defaults and exit code 2 for missing listings.
+- Added integration coverage for listing detail lookup and preference defaults.
+- Ran `pnpm typecheck` and `pnpm test`.
 
 ## Blockers
 - None.

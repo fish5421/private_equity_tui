@@ -23,6 +23,10 @@ export type ListingItem = {
   Location?: string;
   IsVerified?: boolean;
   IsRecast?: boolean;
+  IsShortlisted?: boolean;
+  IsDismissed?: boolean;
+  UserNotes?: string;
+  UserTags?: string[];
 };
 
 export type Listing = {
@@ -37,6 +41,10 @@ export type Listing = {
   location?: string;
   isVerified?: boolean;
   isRecast?: boolean;
+  isShortlisted?: boolean;
+  isDismissed?: boolean;
+  userNotes?: string | null;
+  userTags?: string[];
 };
 
 export type ProcessedListing = Listing & {
@@ -78,7 +86,7 @@ export type ListingsServiceOptions = {
   scanLimit?: number;
 };
 
-const toListing = (item: ListingItem): Listing => ({
+export const toListing = (item: ListingItem): Listing => ({
   id: item.BusinessID,
   title: item.Title,
   type: item.Type,
@@ -89,7 +97,11 @@ const toListing = (item: ListingItem): Listing => ({
   dateFounded: item.DateFounded,
   location: item.Location,
   isVerified: item.IsVerified,
-  isRecast: item.IsRecast
+  isRecast: item.IsRecast,
+  isShortlisted: item.IsShortlisted,
+  isDismissed: item.IsDismissed,
+  userNotes: item.UserNotes,
+  userTags: item.UserTags
 });
 
 const safeDivide = (numerator: number, denominator: number): number =>
@@ -103,7 +115,7 @@ const calculateDaysOnMarket = (dateListed: string, now: Date): number => {
   return Math.max(0, Math.floor((now.getTime() - listedAt) / DAY_MS));
 };
 
-const toProcessedListing = (listing: Listing, now: Date): ProcessedListing => {
+export const toProcessedListing = (listing: Listing, now: Date): ProcessedListing => {
   const cashOnCashReturn = safeDivide(listing.annualProfit, listing.askingPrice);
   const moic = listing.askingPrice
     ? (listing.annualProfit * HOLD_PERIOD_YEARS + listing.askingPrice) / listing.askingPrice

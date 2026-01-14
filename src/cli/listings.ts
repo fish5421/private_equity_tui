@@ -6,6 +6,7 @@ import {
   type ListingsSearchOptions,
   type ProcessedListing
 } from "../services/listings.js";
+import { getListingById, type ListingDetail } from "../services/dynamodb/queries.js";
 
 type ListingsSearchCommandOptions = {
   type?: string[];
@@ -107,6 +108,28 @@ const formatListingText = (listing: ProcessedListing): string => {
   return [`${listing.id}: ${listing.title} (${listing.type})`, metrics, derived].join("\n");
 };
 
+const formatPreferenceValue = (value: string | null | undefined): string => {
+  if (typeof value !== "string") {
+    return "None";
+  }
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : "None";
+};
+
+const formatPreferenceTags = (tags: string[]): string =>
+  tags.length > 0 ? tags.join(", ") : "None";
+
+const formatListingDetailText = (listing: ListingDetail): string => {
+  const preferences = [
+    `Shortlisted: ${listing.isShortlisted ? "Yes" : "No"}`,
+    `Dismissed: ${listing.isDismissed ? "Yes" : "No"}`,
+    `Notes: ${formatPreferenceValue(listing.userNotes)}`,
+    `Tags: ${formatPreferenceTags(listing.userTags)}`
+  ].join("\n");
+
+  return [formatListingText(listing), preferences].join("\n");
+};
+
 const formatSearchText = (data: ProcessedListing[]): string => {
   if (data.length === 0) {
     return "No listings found.";
@@ -140,6 +163,72 @@ const buildSearchOptions = (options: ListingsSearchCommandOptions): ListingsSear
 
 export const registerListingsCommands = (program: Command) => {
   const listings = program.command("listings").description("Search and inspect listings");
+
+  listings
+    .command("show")
+    .description("Show a listing by ID")
+    .argument("<id>", "Listing ID")
+    .action(async (id: string, _options: unknown, command: Command) => {
+      try {
+        const outputMode = await resolveOutputMode(command.optsWithGlobals<CliOutputOptions>());
+        const listing = await getListingById(id);
+
+        if (!listing) {
+          console.error(`Listing not found: ${id}`);
+          process.exitCode = 2;
+          return;
+        }
+
+        const output = formatOutput(listing, outputMode, {
+          json: (data) => data,
+          text: formatListingDetailText,
+          table: {
+            columns: [
+              { key: "id", header: "ID" },
+              { key: "title", header: "Title" },
+              { key: "type", header: "Type" },
+              { key: "askingPrice", header: "Asking", align: "right", format: formatCurrency },
+              { key: "annualProfit", header: "Profit", align: "right", format: formatCurrency },
+              {
+                key: "cashOnCashReturn",
+                header: "CoC",
+                align: "right",
+                format: formatPercent
+              },
+              {
+                key: "irr5yrUnlevered",
+                header: "IRR",
+                align: "right",
+                format: formatPercent
+              },
+              { key: "moic", header: "MOIC", align: "right", format: formatMetric },
+              { key: "dscr", header: "DSCR", align: "right", format: formatMetric },
+              { key: "daysOnMarket", header: "Days", align: "right" },
+              {
+                key: "isShortlisted",
+                header: "Shortlisted",
+                format: (value) => (value === true ? "Yes" : "No")
+              },
+              {
+                key: "isDismissed",
+                header: "Dismissed",
+                format: (value) => (value === true ? "Yes" : "No")
+              },
+              {
+                key: "userTags",
+                header: "Tags",
+                format: (value) => (Array.isArray(value) ? value.join(", ") : "")
+              }
+            ]
+          }
+        });
+
+        process.stdout.write(`${output}\n`);
+      } catch (error) {
+        console.error(error instanceof Error ? error.message : String(error));
+        process.exitCode = 1;
+      }
+    });
 
   listings
     .command("search")
