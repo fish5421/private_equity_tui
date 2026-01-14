@@ -3,6 +3,7 @@
 - NodeNext requires explicit `.js` extensions on relative imports.
 - Ink UI tests should use the custom `tests/helpers/ink/render.ts` renderer (PassThrough streams with stdin `ref`/`unref`).
 - Use `tests/utils/freezeTime.ts` to pin Date.now (defaults to 2026-01-14T00:00:00Z) in time-based tests.
+- Mock LLM responses live in `tests/fixtures/llm/*.json`; set `PE_LLM_PROVIDER=mock` (optionally `PE_LLM_FIXTURES_DIR`) for deterministic fixtures.
 
 ## Progress
 - Renamed the Docker Compose service to `dynamodb-local` and aligned scripts/docs.
@@ -16,7 +17,8 @@
 - Added `scripts/db/seed.ts` to create `microacquire-listings` and insert 27 deterministic fixture listings across SaaS/eCommerce/Content.
 - Added `db:seed` script and verified `pnpm typecheck` plus `pnpm test` pass.
 - Added `tests/utils/freezeTime.ts` with a default frozen timestamp and unit coverage; re-exported from `tests/helpers/time.ts`.
-- Verified `pnpm typecheck` and `pnpm test` pass.
+- Added mock LLM provider wiring with fixture-backed responses and a unit test.
+- Ran `pnpm typecheck` and `pnpm test`.
 
 ## Blockers
 - None.

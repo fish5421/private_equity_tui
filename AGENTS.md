@@ -147,6 +147,7 @@ Plans should include:
 - Clean up test data with `truncateTable`
 - Follow existing patterns in the codebase
 - Check for existing plans before starting work
+- Use `PE_LLM_PROVIDER=mock` (optionally `PE_LLM_FIXTURES_DIR`) to load fixture responses from `tests/fixtures/llm` when testing agent features
 
 ### Don't
 

@@ -1,0 +1,6 @@
+{
+  "id": "mock-summary-1",
+  "model": "mock-llm-v1",
+  "content": "Mock summary: recurring revenue with stable churn and a clear growth path.",
+  "prompt": "Summarize sample deal"
+}

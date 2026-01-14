@@ -1,0 +1,6 @@
+{
+  "id": "mock-plan-1",
+  "model": "mock-llm-v1",
+  "content": "Mock plan: verify metrics, validate customer concentration, outline integration steps.",
+  "prompt": "Generate investment plan"
+}
