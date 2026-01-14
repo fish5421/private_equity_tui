@@ -22,6 +22,8 @@
 - Ran `pnpm typecheck` and `pnpm test`.
 - Added Commander-based CLI bootstrap with `pe` subcommands and a bin wrapper.
 - Ran `pnpm test:harness`, `pnpm typecheck`, and `pnpm test`.
+- Added global config store with XDG support plus `pe config get/set` commands.
+- Ran `pnpm test:harness`, `pnpm typecheck`, and `pnpm test`.
 
 ## Blockers
 - None.
