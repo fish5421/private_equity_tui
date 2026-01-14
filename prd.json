@@ -293,9 +293,9 @@
         "Component tests with mocked service layer pass"
       ],
       "priority": 19,
-      "passes": false,
+      "passes": true,
       "notes": "",
-      "status": "pending"
+      "status": "completed"
     },
     {
       "id": "US-020",

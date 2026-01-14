@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from "react";
 import { Box, Text, useApp, useInput } from "ink";
 import { StatusBar } from "./components/StatusBar.js";
+import { SourcingScreen } from "./screens/SourcingScreen.js";
+import type { ListingsClient } from "./types.js";
 
 type TabDefinition = {
   id: "sourcing" | "pipeline" | "analysis" | "reports" | "agent";
@@ -45,7 +47,11 @@ const TAB_DEFINITIONS: TabDefinition[] = [
 const getTabByShortcut = (shortcut: string): TabDefinition | undefined =>
   TAB_DEFINITIONS.find((tab) => tab.shortcut === shortcut);
 
-export const TuiApp: React.FC = () => {
+export type TuiAppProps = {
+  listingsClient?: ListingsClient;
+};
+
+export const TuiApp: React.FC<TuiAppProps> = ({ listingsClient }) => {
   const { exit } = useApp();
   const [activeTabId, setActiveTabId] = useState<TabDefinition["id"]>(
     TAB_DEFINITIONS[0].id
@@ -67,6 +73,18 @@ export const TuiApp: React.FC = () => {
     return TAB_DEFINITIONS.find((tab) => tab.id === activeTabId) ?? TAB_DEFINITIONS[0];
   }, [activeTabId]);
 
+  const tabContent = useMemo(() => {
+    if (activeTabId === "sourcing") {
+      return <SourcingScreen listingsClient={listingsClient} />;
+    }
+
+    return (
+      <Box marginTop={1}>
+        <Text dimColor>Coming soon.</Text>
+      </Box>
+    );
+  }, [activeTabId, listingsClient]);
+
   return (
     <Box flexDirection="column" padding={1}>
       <Box>
@@ -85,6 +103,7 @@ export const TuiApp: React.FC = () => {
         <Text>{`Active: ${activeTab.label}`}</Text>
         <Text dimColor>{activeTab.description}</Text>
       </Box>
+      {tabContent}
       <Text dimColor>Press 1-5 to switch tabs. Press q to quit.</Text>
       <StatusBar />
     </Box>

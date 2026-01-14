@@ -1,0 +1,23 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`SourcingScreen > shows empty state suggestions 1`] = `
+"
+Listings
+
+No results
+Try widening filters like type, price, or profit."
+`;
+
+exports[`SourcingScreen > shows error state with retry hint 1`] = `
+"
+Listings
+
+Unable to reach DynamoDB.
+Press r to retry."
+`;
+
+exports[`SourcingScreen > shows loading state with spinner 1`] = `
+"
+Listings
+| Loading listings..."
+`;

@@ -127,6 +127,10 @@ describe("MyRepository", () => {
 
 - CLI entrypoint lives at `src/cli/index.ts` and is executed via `bin/pe.js` using `node --import tsx`.
 
+### TUI
+
+- Prefer injecting service clients into TUI screens via props so UI tests can mock data sources (e.g., `listingsClient`).
+
 ## Planning
 
 ### Creating Plans

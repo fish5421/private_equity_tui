@@ -8,6 +8,7 @@
 - CLI entrypoint is `src/cli/index.ts` and is invoked by `bin/pe.js` via `node --import tsx`.
 - Integration tests run single-threaded (see `vitest.integration.config.ts`) to avoid DynamoDB Local table contention.
 - Listing preference attributes are stored on listing items as `IsShortlisted`, `IsDismissed`, `UserNotes`, and `UserTags`, mapped to camelCase fields in `toListing`.
+- TUI screens can accept service clients via props to allow UI tests to mock data sources (e.g., `listingsClient`).
 
 ## Progress
 - Renamed the Docker Compose service to `dynamodb-local` and aligned scripts/docs.
@@ -60,3 +61,6 @@
 - Ran `pnpm typecheck` and `pnpm test`.
 - Added Ink TUI shell with tab navigation, wired `pe tui`, and added Ink UI snapshots for tab switching and quit behavior.
 - Ran `pnpm test:harness`, `pnpm typecheck`, and `pnpm test`.
+- Added SourcingScreen loading/error/empty states with retry hints and wired it into the Sourcing tab.
+- Added UI tests and snapshots for SourcingScreen states and updated TuiApp snapshots with mocked listings client.
+- Ran `pnpm typecheck` and `pnpm test`.
