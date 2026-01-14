@@ -24,6 +24,8 @@
 - Ran `pnpm test:harness`, `pnpm typecheck`, and `pnpm test`.
 - Added global config store with XDG support plus `pe config get/set` commands.
 - Ran `pnpm test:harness`, `pnpm typecheck`, and `pnpm test`.
+- Added CLI output helpers with json/table/text modes and wired them into `pe config get`.
+- Ran `pnpm typecheck` and `pnpm test`.
 
 ## Blockers
 - None.

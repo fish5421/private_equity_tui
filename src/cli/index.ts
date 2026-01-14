@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
 import { Command } from "commander";
 import { getConfigValue, setConfigValue } from "../services/config/store.js";
+import { formatOutput, resolveOutputMode, type CliOutputOptions } from "./output.js";
 
 type PackageJson = {
   name?: string;
@@ -18,6 +19,22 @@ const readPackageJson = (): PackageJson => {
   }
 };
 
+const formatConfigText = (value: unknown): string => {
+  if (typeof value === "string") {
+    return value;
+  }
+  const serialized = JSON.stringify(value, null, 2);
+  return typeof serialized === "string" ? serialized : "";
+};
+
+const formatConfigInline = (value: unknown): string => {
+  if (typeof value === "string") {
+    return value;
+  }
+  const serialized = JSON.stringify(value);
+  return typeof serialized === "string" ? serialized : "";
+};
+
 const createProgram = (): Command => {
   const pkg = readPackageJson();
   const program = new Command();
@@ -25,7 +42,9 @@ const createProgram = (): Command => {
   program
     .name("pe")
     .description("Private equity CLI and TUI tooling")
-    .version(pkg.version ?? "0.0.0");
+    .version(pkg.version ?? "0.0.0")
+    .option("--json", "output JSON only")
+    .option("--output <mode>", "output mode (text|table|json)");
 
   program.command("listings").description("Search and inspect listings");
   const configCommand = program.command("config").description("Manage CLI configuration");
@@ -41,14 +60,32 @@ const createProgram = (): Command => {
     .command("get")
     .description("Get a configuration value")
     .argument("<key>", "Config key in dot notation")
-    .action(async (key: string) => {
-      const value = await getConfigValue(key);
-      if (typeof value === "undefined") {
-        console.error(`Config key not found: ${key}`);
+    .action(async (key: string, _options: unknown, command: Command) => {
+      try {
+        const value = await getConfigValue(key);
+        if (typeof value === "undefined") {
+          console.error(`Config key not found: ${key}`);
+          process.exitCode = 1;
+          return;
+        }
+
+        const outputMode = await resolveOutputMode(command.optsWithGlobals<CliOutputOptions>());
+        const output = formatOutput({ key, value }, outputMode, {
+          json: (data) => ({ key: data.key, value: data.value }),
+          text: (data) => formatConfigText(data.value),
+          table: {
+            columns: [
+              { key: "key", header: "Key" },
+              { key: "value", header: "Value", format: formatConfigInline },
+            ],
+          },
+        });
+
+        process.stdout.write(`${output}\n`);
+      } catch (error) {
+        console.error(error instanceof Error ? error.message : String(error));
         process.exitCode = 1;
-        return;
       }
-      console.log(typeof value === "string" ? value : JSON.stringify(value));
     });
   program.command("prefs").description("Manage listing preferences");
   program.command("analysis").description("Run scenario analysis");
