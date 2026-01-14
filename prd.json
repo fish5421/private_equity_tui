@@ -277,9 +277,9 @@
         "Ink snapshot test passes"
       ],
       "priority": 18,
-      "passes": false,
+      "passes": true,
       "notes": "",
-      "status": "pending"
+      "status": "completed"
     },
     {
       "id": "US-019",

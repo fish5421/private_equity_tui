@@ -47,6 +47,8 @@
 - Ran `pnpm typecheck` and `pnpm test`.
 - Added scenario analysis service + CLI `pe analysis run` with leverage/hold/exit multiple delta, plus unit coverage for metrics.
 - Ran `pnpm typecheck` and `pnpm test`.
+- Added a TUI status bar showing profile, DynamoDB endpoint, cache status, and LLM mode, plus updated snapshots.
+- Ran `pnpm test:harness`, `pnpm typecheck`, and `pnpm test`.
 
 ## Blockers
 - None.

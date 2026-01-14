@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Box, Text, useApp, useInput } from "ink";
+import { StatusBar } from "./components/StatusBar.js";
 
 type TabDefinition = {
   id: "sourcing" | "pipeline" | "analysis" | "reports" | "agent";
@@ -85,6 +86,7 @@ export const TuiApp: React.FC = () => {
         <Text dimColor>{activeTab.description}</Text>
       </Box>
       <Text dimColor>Press 1-5 to switch tabs. Press q to quit.</Text>
+      <StatusBar />
     </Box>
   );
 };

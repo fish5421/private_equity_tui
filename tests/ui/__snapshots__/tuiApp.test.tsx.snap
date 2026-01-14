@@ -6,7 +6,9 @@ exports[`TuiApp > renders navigation shell 1`] = `
 
  Active: Sourcing
  Sourcing workspace for new listings.
- Press 1-5 to switch tabs. Press q to quit."
+ Press 1-5 to switch tabs. Press q to quit.
+
+ Profile: default | DynamoDB: http://localhost:8000 | Cache: off | LLM: mock"
 `;
 
 exports[`TuiApp > switches tabs with shortcuts 1`] = `
@@ -15,5 +17,7 @@ exports[`TuiApp > switches tabs with shortcuts 1`] = `
 
  Active: Pipeline
  Pipeline stages and status updates.
- Press 1-5 to switch tabs. Press q to quit."
+ Press 1-5 to switch tabs. Press q to quit.
+
+ Profile: default | DynamoDB: http://localhost:8000 | Cache: off | LLM: mock"
 `;
