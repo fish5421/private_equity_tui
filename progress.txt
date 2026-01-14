@@ -12,6 +12,8 @@
 - Rebuilt Ink test renderer to avoid `ink-testing-library` ESM issues and updated UI snapshots.
 - `pnpm test:harness`, `pnpm typecheck`, and `pnpm test` now pass.
 - Marked US-001 as completed in `prd.json`.
+- Added `scripts/db/seed.ts` to create `microacquire-listings` and insert 27 deterministic fixture listings across SaaS/eCommerce/Content.
+- Added `db:seed` script and verified `pnpm typecheck` plus `pnpm test` pass.
 
 ## Blockers
 - None.

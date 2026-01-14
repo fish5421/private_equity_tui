@@ -10,6 +10,7 @@
     "test:ui": "vitest run -c vitest.ui.config.ts",
     "test": "pnpm test:unit && pnpm test:integration && pnpm test:ui",
     "db:local": "docker compose up -d dynamodb-local",
+    "db:seed": "node --import tsx scripts/db/seed.ts",
     "dynamodb:up": "docker compose up -d dynamodb-local",
     "dynamodb:down": "docker compose down",
     "test:db:setup": "node --import tsx scripts/test/createTestTables.ts",
