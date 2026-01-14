@@ -149,6 +149,7 @@ Plans should include:
 - Run `pnpm test:harness` before integration work
 - Use factories for test data
 - Clean up test data with `truncateTable`
+- Keep integration tests single-threaded to avoid DynamoDB Local table contention
 - Follow existing patterns in the codebase
 - Check for existing plans before starting work
 - Use `PE_LLM_PROVIDER=mock` (optionally `PE_LLM_FIXTURES_DIR`) to load fixture responses from `tests/fixtures/llm` when testing agent features

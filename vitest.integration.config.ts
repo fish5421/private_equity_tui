@@ -6,6 +6,12 @@ export default defineConfig({
     include: ["tests/integration/**/*.test.ts"],
     setupFiles: ["tests/helpers/env.ts"],
     globalSetup: ["tests/helpers/globalSetup.ts"],
+    fileParallelism: false,
+    poolOptions: {
+      threads: {
+        singleThread: true
+      }
+    },
     testTimeout: 20000,
     clearMocks: true
   }

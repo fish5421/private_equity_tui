@@ -5,6 +5,7 @@
 - Use `tests/utils/freezeTime.ts` to pin Date.now (defaults to 2026-01-14T00:00:00Z) in time-based tests.
 - Mock LLM responses live in `tests/fixtures/llm/*.json`; set `PE_LLM_PROVIDER=mock` (optionally `PE_LLM_FIXTURES_DIR`) for deterministic fixtures.
 - CLI entrypoint is `src/cli/index.ts` and is invoked by `bin/pe.js` via `node --import tsx`.
+- Integration tests run single-threaded (see `vitest.integration.config.ts`) to avoid DynamoDB Local table contention.
 
 ## Progress
 - Renamed the Docker Compose service to `dynamodb-local` and aligned scripts/docs.
@@ -26,6 +27,9 @@
 - Ran `pnpm test:harness`, `pnpm typecheck`, and `pnpm test`.
 - Added CLI output helpers with json/table/text modes and wired them into `pe config get`.
 - Ran `pnpm typecheck` and `pnpm test`.
+- Added `listingsService.searchListings` with derived metrics plus CLI `pe listings search` filters/output modes.
+- Added integration coverage against seeded listings and ran tests with single-threaded integration config.
+- Ran `pnpm test:harness`, `pnpm typecheck`, and `pnpm test`.
 
 ## Blockers
 - None.

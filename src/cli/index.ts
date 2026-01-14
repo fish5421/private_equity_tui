@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { Command } from "commander";
 import { getConfigValue, setConfigValue } from "../services/config/store.js";
 import { formatOutput, resolveOutputMode, type CliOutputOptions } from "./output.js";
+import { registerListingsCommands } from "./listings.js";
 
 type PackageJson = {
   name?: string;
@@ -46,7 +47,7 @@ const createProgram = (): Command => {
     .option("--json", "output JSON only")
     .option("--output <mode>", "output mode (text|table|json)");
 
-  program.command("listings").description("Search and inspect listings");
+  registerListingsCommands(program);
   const configCommand = program.command("config").description("Manage CLI configuration");
   configCommand
     .command("set")
