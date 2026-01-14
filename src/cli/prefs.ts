@@ -12,8 +12,40 @@ type DismissStatus = {
   isDismissed: boolean;
 };
 
+type NotesStatus = {
+  id: string;
+  userNotes: string;
+};
+
+type TagsStatus = {
+  id: string;
+  userTags: string[];
+};
+
+type NoteCommandOptions = {
+  text?: string;
+};
+
+type TagCommandOptions = {
+  add?: string;
+  remove?: string;
+};
+
 const formatShortlistValue = (value: unknown): string => (value === true ? "Yes" : "No");
 const formatDismissedValue = (value: unknown): string => (value === true ? "Yes" : "No");
+const formatNotesValue = (value: unknown): string => {
+  if (typeof value !== "string") {
+    return "None";
+  }
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : "None";
+};
+const formatTagsValue = (value: unknown): string => {
+  if (!Array.isArray(value)) {
+    return "None";
+  }
+  return value.length > 0 ? value.join(", ") : "None";
+};
 
 const formatShortlistText = (data: ShortlistStatus): string =>
   data.isShortlisted ? `Shortlisted ${data.id}.` : `Removed ${data.id} from shortlist.`;
@@ -22,6 +54,12 @@ const formatDismissedText = (data: DismissStatus): string =>
   data.isDismissed
     ? `Dismissed ${data.id} and cleared shortlist.`
     : `Restored ${data.id} from dismissed.`;
+
+const formatNotesText = (data: NotesStatus): string =>
+  `Saved notes for ${data.id}: ${formatNotesValue(data.userNotes)}`;
+
+const formatTagsText = (data: TagsStatus): string =>
+  `Updated tags for ${data.id}: ${formatTagsValue(data.userTags)}`;
 
 const runShortlist = async (
   id: string,
@@ -48,6 +86,61 @@ const runShortlist = async (
           header: "Shortlisted",
           format: (value) => formatShortlistValue(value)
         }
+      ]
+    }
+  });
+
+  process.stdout.write(`${output}\n`);
+};
+
+const runNote = async (id: string, text: string, command: Command): Promise<void> => {
+  const preferences = new UserPreferencesService();
+  const normalizedText = text.trim();
+  if (!normalizedText) {
+    throw new Error("Note text is required.");
+  }
+
+  const savedNotes = await preferences.setNotes(id, normalizedText);
+  const outputMode = await resolveOutputMode(command.optsWithGlobals<CliOutputOptions>());
+  const payload: NotesStatus = { id, userNotes: savedNotes };
+  const output = formatOutput(payload, outputMode, {
+    json: (data) => data,
+    text: formatNotesText,
+    table: {
+      columns: [
+        { key: "id", header: "ID" },
+        { key: "userNotes", header: "Notes", format: (value) => formatNotesValue(value) }
+      ]
+    }
+  });
+
+  process.stdout.write(`${output}\n`);
+};
+
+const runTag = async (id: string, options: TagCommandOptions, command: Command): Promise<void> => {
+  const { add, remove } = options;
+  if ((add && remove) || (!add && !remove)) {
+    throw new Error("Specify either --add or --remove.");
+  }
+  const tag = (add ?? remove ?? "").trim();
+  if (!tag) {
+    throw new Error("Tag is required.");
+  }
+
+  const preferences = new UserPreferencesService();
+  const userTags = add
+    ? await preferences.addTag(id, tag)
+    : await preferences.removeTag(id, tag);
+
+  const outputMode = await resolveOutputMode(command.optsWithGlobals<CliOutputOptions>());
+  const payload: TagsStatus = { id, userTags };
+  const output = formatOutput(payload, outputMode, {
+    json: (data) => data,
+    text: formatTagsText,
+    table: {
+      columns: [
+        { key: "id", header: "ID" },
+        { key: "userTags", header: "Tags", format: (value) => formatTagsValue(value) }
       ]
     }
   });
@@ -136,6 +229,38 @@ export const registerPrefsCommands = (program: Command): void => {
     .action(async (id: string, _options: unknown, command: Command) => {
       try {
         await runDismiss(id, false, command);
+      } catch (error) {
+        console.error(error instanceof Error ? error.message : String(error));
+        process.exitCode = 1;
+      }
+    });
+
+  prefs
+    .command("note")
+    .description("Add or update notes for a listing")
+    .argument("<id>", "Listing ID")
+    .requiredOption("--text <text>", "Note text")
+    .action(async (id: string, options: NoteCommandOptions, command: Command) => {
+      try {
+        if (!options.text) {
+          throw new Error("Note text is required.");
+        }
+        await runNote(id, options.text, command);
+      } catch (error) {
+        console.error(error instanceof Error ? error.message : String(error));
+        process.exitCode = 1;
+      }
+    });
+
+  prefs
+    .command("tag")
+    .description("Add or remove a tag for a listing")
+    .argument("<id>", "Listing ID")
+    .option("--add <tag>", "Add a tag")
+    .option("--remove <tag>", "Remove a tag")
+    .action(async (id: string, options: TagCommandOptions, command: Command) => {
+      try {
+        await runTag(id, options, command);
       } catch (error) {
         console.error(error instanceof Error ? error.message : String(error));
         process.exitCode = 1;

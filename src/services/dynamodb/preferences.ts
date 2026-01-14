@@ -1,5 +1,5 @@
 import type { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
-import { UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import { GetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { getDocumentClient } from "./client.js";
 
 const DEFAULT_TABLE_NAME = "microacquire-listings";
@@ -29,6 +29,20 @@ const buildUpdateExpression = (updates: Record<string, unknown>) => {
     ExpressionAttributeNames: expressionNames,
     ExpressionAttributeValues: expressionValues
   };
+};
+
+const normalizeNote = (notes: string): string => notes.trim();
+
+const normalizeTag = (tag: string): string => tag.trim();
+
+const normalizeTagList = (tags: unknown): string[] => {
+  if (!Array.isArray(tags)) {
+    return [];
+  }
+  const cleaned = tags
+    .map((tag) => (typeof tag === "string" ? tag.trim() : ""))
+    .filter(Boolean);
+  return Array.from(new Set(cleaned));
 };
 
 export class UserPreferencesService {
@@ -66,6 +80,73 @@ export class UserPreferencesService {
       throw new Error("Listing id is required");
     }
     await this.updateListing(listingId, { IsDismissed: false });
+  }
+
+  async setNotes(listingId: string, notes: string): Promise<string> {
+    if (!listingId) {
+      throw new Error("Listing id is required");
+    }
+    if (typeof notes !== "string") {
+      throw new Error("Note text is required");
+    }
+    const normalizedNotes = normalizeNote(notes);
+    if (!normalizedNotes) {
+      throw new Error("Note text is required");
+    }
+
+    await this.updateListing(listingId, { UserNotes: normalizedNotes });
+    return normalizedNotes;
+  }
+
+  async addTag(listingId: string, tag: string): Promise<string[]> {
+    if (!listingId) {
+      throw new Error("Listing id is required");
+    }
+    if (typeof tag !== "string") {
+      throw new Error("Tag is required");
+    }
+    const normalizedTag = normalizeTag(tag);
+    if (!normalizedTag) {
+      throw new Error("Tag is required");
+    }
+
+    const existingTags = await this.getTags(listingId);
+    const nextTags = normalizeTagList([...existingTags, normalizedTag]);
+    await this.updateListing(listingId, { UserTags: nextTags });
+    return nextTags;
+  }
+
+  async removeTag(listingId: string, tag: string): Promise<string[]> {
+    if (!listingId) {
+      throw new Error("Listing id is required");
+    }
+    if (typeof tag !== "string") {
+      throw new Error("Tag is required");
+    }
+    const normalizedTag = normalizeTag(tag);
+    if (!normalizedTag) {
+      throw new Error("Tag is required");
+    }
+
+    const existingTags = await this.getTags(listingId);
+    const nextTags = normalizeTagList(existingTags.filter((entry) => entry !== normalizedTag));
+    await this.updateListing(listingId, { UserTags: nextTags });
+    return nextTags;
+  }
+
+  private async getTags(listingId: string): Promise<string[]> {
+    const response = await this.client.send(
+      new GetCommand({
+        TableName: this.tableName,
+        Key: {
+          PK: `BUSINESS#${listingId}`,
+          SK: `METADATA#${listingId}`
+        },
+        ProjectionExpression: "UserTags"
+      })
+    );
+
+    return normalizeTagList(response.Item?.UserTags);
   }
 
   private async updateListing(listingId: string, updates: Record<string, unknown>): Promise<void> {

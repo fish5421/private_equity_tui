@@ -42,6 +42,8 @@
 - Added `UserPreferencesService` with shortlist/unshortlist updates and new `pe prefs` commands.
 - Added integration coverage for shortlist toggling and updated `.gitignore` to ignore `.serena/`.
 - Ran `pnpm typecheck` and `pnpm test`.
+- Added notes/tags preference updates with `pe prefs note` and `pe prefs tag`, plus integration coverage for notes and tags.
+- Ran `pnpm typecheck` and `pnpm test`.
 
 ## Blockers
 - None.
