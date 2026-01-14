@@ -1,0 +1,19 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`TuiApp > renders navigation shell 1`] = `
+"
+ 1 Sourcing  2 Pipeline  3 Analysis  4 Reports  5 Agent
+
+ Active: Sourcing
+ Sourcing workspace for new listings.
+ Press 1-5 to switch tabs. Press q to quit."
+`;
+
+exports[`TuiApp > switches tabs with shortcuts 1`] = `
+"
+ 1 Sourcing  2 Pipeline  3 Analysis  4 Reports  5 Agent
+
+ Active: Pipeline
+ Pipeline stages and status updates.
+ Press 1-5 to switch tabs. Press q to quit."
+`;

@@ -56,3 +56,5 @@
 - Added analysis save/get persistence via `UserPreferencesService` with `LastAnalysis` payloads and new `pe analysis save/get` commands.
 - Added integration coverage for saving/retrieving analysis results.
 - Ran `pnpm typecheck` and `pnpm test`.
+- Added Ink TUI shell with tab navigation, wired `pe tui`, and added Ink UI snapshots for tab switching and quit behavior.
+- Ran `pnpm test:harness`, `pnpm typecheck`, and `pnpm test`.

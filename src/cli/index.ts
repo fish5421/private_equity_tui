@@ -7,6 +7,7 @@ import { formatOutput, resolveOutputMode, type CliOutputOptions } from "./output
 import { registerAnalysisCommands } from "./analysis.js";
 import { registerListingsCommands } from "./listings.js";
 import { registerPrefsCommands } from "./prefs.js";
+import { runTui } from "../tui/index.js";
 
 type PackageJson = {
   name?: string;
@@ -94,7 +95,17 @@ const createProgram = (): Command => {
     });
   program.command("pipeline").description("Track pipeline stages");
   program.command("report").description("Generate reports");
-  program.command("tui").description("Launch the interactive TUI");
+  program
+    .command("tui")
+    .description("Launch the interactive TUI")
+    .action(async () => {
+      try {
+        await runTui();
+      } catch (error) {
+        console.error(error instanceof Error ? error.message : String(error));
+        process.exitCode = 1;
+      }
+    });
   program.command("agent").description("Run the agent orchestrator");
 
   program.showHelpAfterError();

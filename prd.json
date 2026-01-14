@@ -262,9 +262,9 @@
         "Ink unit test with stdin/stdout assertions passes"
       ],
       "priority": 17,
-      "passes": false,
+      "passes": true,
       "notes": "",
-      "status": "pending"
+      "status": "completed"
     },
     {
       "id": "US-018",
