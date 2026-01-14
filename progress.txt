@@ -37,6 +37,8 @@
 - Added `getListingById` query + `pe listings show` command with preference defaults and exit code 2 for missing listings.
 - Added integration coverage for listing detail lookup and preference defaults.
 - Ran `pnpm typecheck` and `pnpm test`.
+- Added `getListingsCount` DynamoDB scan and wired `pe listings count` with json/table/text output.
+- Added integration coverage to ensure count matches search filters; ran `pnpm typecheck` and `pnpm test`.
 
 ## Blockers
 - None.

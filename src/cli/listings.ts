@@ -6,7 +6,11 @@ import {
   type ListingsSearchOptions,
   type ProcessedListing
 } from "../services/listings.js";
-import { getListingById, type ListingDetail } from "../services/dynamodb/queries.js";
+import {
+  getListingById,
+  getListingsCount,
+  type ListingDetail
+} from "../services/dynamodb/queries.js";
 
 type ListingsSearchCommandOptions = {
   type?: string[];
@@ -30,6 +34,19 @@ type ListingsSearchCommandOptions = {
   recast?: boolean;
   locations?: string[];
   limit?: string;
+};
+
+type ListingsCountCommandOptions = {
+  type?: string[];
+  minPrice?: string;
+  maxPrice?: string;
+  minProfit?: string;
+  maxProfit?: string;
+  minRevenue?: string;
+  maxRevenue?: string;
+  verified?: boolean;
+  recast?: boolean;
+  locations?: string[];
 };
 
 const collectListValues = (value: string, previous: string[] | undefined): string[] => {
@@ -137,6 +154,8 @@ const formatSearchText = (data: ProcessedListing[]): string => {
   return data.map(formatListingText).join("\n\n");
 };
 
+const formatCountText = (data: { count: number }): string => `Count: ${data.count}`;
+
 const buildSearchOptions = (options: ListingsSearchCommandOptions): ListingsSearchOptions => ({
   types: normalizeListOption(options.type),
   minPrice: parseOptionalNumber(options.minPrice, "min-price"),
@@ -159,6 +178,19 @@ const buildSearchOptions = (options: ListingsSearchCommandOptions): ListingsSear
   recast: options.recast,
   locations: normalizeListOption(options.locations),
   limit: parseOptionalInteger(options.limit, "limit")
+});
+
+const buildCountOptions = (options: ListingsCountCommandOptions) => ({
+  types: normalizeListOption(options.type),
+  minPrice: parseOptionalNumber(options.minPrice, "min-price"),
+  maxPrice: parseOptionalNumber(options.maxPrice, "max-price"),
+  minProfit: parseOptionalNumber(options.minProfit, "min-profit"),
+  maxProfit: parseOptionalNumber(options.maxProfit, "max-profit"),
+  minRevenue: parseOptionalNumber(options.minRevenue, "min-revenue"),
+  maxRevenue: parseOptionalNumber(options.maxRevenue, "max-revenue"),
+  verified: options.verified,
+  recast: options.recast,
+  locations: normalizeListOption(options.locations)
 });
 
 export const registerListingsCommands = (program: Command) => {
@@ -220,6 +252,39 @@ export const registerListingsCommands = (program: Command) => {
                 format: (value) => (Array.isArray(value) ? value.join(", ") : "")
               }
             ]
+          }
+        });
+
+        process.stdout.write(`${output}\n`);
+      } catch (error) {
+        console.error(error instanceof Error ? error.message : String(error));
+        process.exitCode = 1;
+      }
+    });
+
+  listings
+    .command("count")
+    .description("Count listings that match filters")
+    .option("--type <type>", "Filter by listing type", collectListValues)
+    .option("--min-price <number>", "Minimum asking price")
+    .option("--max-price <number>", "Maximum asking price")
+    .option("--min-profit <number>", "Minimum annual profit")
+    .option("--max-profit <number>", "Maximum annual profit")
+    .option("--min-revenue <number>", "Minimum annual revenue")
+    .option("--max-revenue <number>", "Maximum annual revenue")
+    .option("--verified", "Only include verified listings")
+    .option("--recast", "Only include recast listings")
+    .option("--locations <location>", "Filter by location (repeatable)", collectListValues)
+    .action(async (options: ListingsCountCommandOptions, command: Command) => {
+      try {
+        const outputMode = await resolveOutputMode(command.optsWithGlobals<CliOutputOptions>());
+        const count = await getListingsCount(buildCountOptions(options));
+        const payload = { count };
+        const output = formatOutput(payload, outputMode, {
+          json: (data) => data,
+          text: formatCountText,
+          table: {
+            columns: [{ key: "count", header: "Count", align: "right" }]
           }
         });
 
