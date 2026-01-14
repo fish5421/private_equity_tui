@@ -1,0 +1,204 @@
+# Agent Instructions
+
+Instructions for AI coding assistants working on this project.
+
+## First Steps
+
+### 1. Validate Environment
+
+Before making changes that involve the data layer or tests:
+
+```bash
+pnpm test:harness
+```
+
+**Do not proceed if this fails.** Fix the environment first.
+
+### 2. Understand the Stack
+
+| Layer | Technology |
+|-------|------------|
+| Runtime | Node.js 20+ |
+| Package Manager | pnpm |
+| Language | TypeScript (strict) |
+| UI Framework | Ink (React for CLI) |
+| Database | DynamoDB (Local for dev/test) |
+| Testing | Vitest |
+| Containerization | Docker |
+
+### 3. Read the Plan
+
+Check `thoughts/shared/plans/` for any active implementation plans before starting work.
+
+## Development Workflow
+
+### Environment Setup
+
+```bash
+# Install dependencies
+pnpm install
+
+# Start DynamoDB Local (requires Docker)
+pnpm db:local
+
+# Validate harness
+pnpm test:harness
+
+# When done
+pnpm dynamodb:down
+```
+
+### Test Commands
+
+| Command | Purpose | Requires Docker |
+|---------|---------|-----------------|
+| `pnpm test:harness` | Validate test environment | Yes |
+| `pnpm test:unit` | Run unit tests | No |
+| `pnpm test:integration` | Run integration tests | Yes |
+| `pnpm test:ui` | Run UI component tests | No |
+| `pnpm test` | Run all tests | Yes |
+
+### Type Checking
+
+```bash
+pnpm typecheck
+```
+
+## Code Conventions
+
+### File Organization
+
+- **Source code**: `src/`
+- **Tests**: `tests/` (mirrors `src/` structure)
+- **Scripts**: `scripts/`
+- **Documentation**: `thoughts/shared/`
+
+### Naming
+
+| Type | Convention | Example |
+|------|------------|---------|
+| Files | camelCase | `taskRepository.ts` |
+| Components | PascalCase | `TaskScreen.tsx` |
+| Tests | `*.test.ts` | `taskRepository.test.ts` |
+| Factories | `*Factory.ts` | `taskFactory.ts` |
+
+### DynamoDB Keys
+
+Use single-table design:
+
+```typescript
+// Primary Key
+PK: "BUSINESS#123"
+SK: "METADATA#123"
+
+// GSI1 (Type Index)
+GSI1_PK: "TYPE#saas"
+GSI1_SK: "BUSINESS#123"
+```
+
+### Test Patterns
+
+```typescript
+// Unit test - no external dependencies
+describe("myFunction", () => {
+  it("should do something", () => {
+    expect(myFunction(input)).toBe(expected);
+  });
+});
+
+// Integration test - uses DynamoDB Local
+describe("MyRepository", () => {
+  afterEach(async () => {
+    await truncateTable("table-name");
+  });
+
+  it("should persist data", async () => {
+    // Uses real DynamoDB Local
+  });
+});
+```
+
+## Planning
+
+### Creating Plans
+
+Plans go in `thoughts/shared/plans/` with naming convention:
+```
+NNN-short-description.md
+```
+
+Example: `001-test-harness-validation.md`
+
+### Plan Structure
+
+Plans should include:
+- Objective
+- Success criteria
+- Deliverables (files to create/modify)
+- Implementation steps
+- Verification steps
+
+## Guardrails
+
+### Do
+
+- Run `pnpm test:harness` before integration work
+- Use factories for test data
+- Clean up test data with `truncateTable`
+- Follow existing patterns in the codebase
+- Check for existing plans before starting work
+
+### Don't
+
+- Skip environment validation
+- Commit `.dynamodb/` directory
+- Write integration tests without cleanup
+- Create new patterns when existing ones work
+- Ignore TypeScript errors
+
+## Troubleshooting
+
+### Docker Issues
+
+```bash
+# Check if Docker is running
+docker info
+
+# Check running containers
+docker ps
+
+# Restart DynamoDB Local
+pnpm dynamodb:down && pnpm db:local
+```
+
+### DynamoDB Connection Issues
+
+```bash
+# Full reset
+pnpm dynamodb:down
+rm -rf .dynamodb
+pnpm db:local
+pnpm test:harness
+```
+
+### Test Failures
+
+1. Run `pnpm test:harness` first
+2. Check if the right test suite is running
+3. Ensure factories are reset in `beforeEach`
+4. Verify table cleanup in `afterEach`
+
+### TSX IPC Issues
+
+If `tsx` fails with EPERM on IPC sockets, run scripts with `node --import tsx` instead.
+
+### ESM/Ink Gotchas
+
+- NodeNext builds require explicit `.js` extensions on relative imports.
+- Ink UI tests should use the custom renderer in `tests/helpers/ink/render.ts`; `ink-testing-library` fails under ESM because it `require()`s Ink (TLA) and stdin must expose `ref`/`unref`.
+
+## References
+
+- [CLAUDE.md](./CLAUDE.md) - Claude Code specific instructions
+- [thoughts/shared/plans/](./thoughts/shared/plans/) - Implementation plans
+- [tests/helpers/](./tests/helpers/) - Test utilities documentation

@@ -1,0 +1,10 @@
+node_modules
+.dynamodb
+.env
+.env.*
+.DS_Store
+pnpm-lock.yaml
+.ralph/logs/
+.ralph/state.json
+.ralph/archive/
+.ralph/.last-branch

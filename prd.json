@@ -1,0 +1,487 @@
+{
+  "project": "private-equity-tui",
+  "branchName": "ralph/pe-tui-mvp",
+  "description": "Terminal UI for private equity deal flow management with CLI, TUI, and agent orchestration",
+  "stories": [
+    {
+      "id": "US-001",
+      "title": "Local DynamoDB setup with Docker",
+      "description": "As a developer/agent, I want a reproducible local DynamoDB environment so integration tests run deterministically",
+      "acceptanceCriteria": [
+        "npm run db:local starts DynamoDB Local on port 8000 via Docker",
+        "docker-compose.yml defines dynamodb-local service",
+        "Typecheck passes"
+      ],
+      "priority": 1,
+      "passes": true,
+      "notes": "",
+      "status": "completed"
+    },
+    {
+      "id": "US-002",
+      "title": "Database seeding script",
+      "description": "As a developer/agent, I want a seed script that creates tables and inserts fixture listings",
+      "acceptanceCriteria": [
+        "npm run db:seed creates microacquire-listings table",
+        "Seed inserts >= 25 fixture listings with varied types (SaaS, eCommerce, Content)",
+        "Seed is idempotent (can run multiple times)",
+        "Typecheck passes"
+      ],
+      "priority": 2,
+      "passes": false,
+      "notes": "",
+      "status": "pending"
+    },
+    {
+      "id": "US-003",
+      "title": "Frozen time utility for tests",
+      "description": "As a developer/agent, I want time to be controllable so daysOnMarket and time-based outputs don't flake",
+      "acceptanceCriteria": [
+        "tests/utils/freezeTime.ts can freeze to 2026-01-14T00:00:00Z",
+        "Metric tests using Date.now() pass consistently on reruns",
+        "Typecheck passes"
+      ],
+      "priority": 3,
+      "passes": false,
+      "notes": "",
+      "status": "pending"
+    },
+    {
+      "id": "US-004",
+      "title": "Mock LLM provider interface",
+      "description": "As a developer/agent, I want agent features to run in mock mode so tests never call a real model",
+      "acceptanceCriteria": [
+        "Env PE_LLM_PROVIDER=mock forces deterministic responses",
+        "Mock responses stored in tests/fixtures/llm/*.json",
+        "Agent unit tests pass with no network",
+        "Typecheck passes"
+      ],
+      "priority": 4,
+      "passes": false,
+      "notes": "",
+      "status": "pending"
+    },
+    {
+      "id": "US-005",
+      "title": "CLI bootstrap with help and version",
+      "description": "As a Principal and agent, I want a single pe command with discoverable subcommands",
+      "acceptanceCriteria": [
+        "pe --help prints command list including: listings, prefs, analysis, pipeline, report, tui, agent",
+        "pe --version prints semver",
+        "Uses Commander.js or similar CLI framework",
+        "Typecheck passes"
+      ],
+      "priority": 5,
+      "passes": false,
+      "notes": "",
+      "status": "pending"
+    },
+    {
+      "id": "US-006",
+      "title": "Global config management",
+      "description": "As a user, I want a config file to set defaults (region, table, endpoint, output mode)",
+      "acceptanceCriteria": [
+        "pe config set dynamodb.endpoint http://localhost:8000 saves to ~/.pe/config.json",
+        "pe config get dynamodb.endpoint returns saved value",
+        "Respects XDG_CONFIG_HOME if set",
+        "Typecheck passes"
+      ],
+      "priority": 6,
+      "passes": false,
+      "notes": "",
+      "status": "pending"
+    },
+    {
+      "id": "US-007",
+      "title": "CLI output modes (json/table/text)",
+      "description": "As a user and agent, I want stable machine output and readable human output",
+      "acceptanceCriteria": [
+        "--json outputs valid JSON only",
+        "--output table prints aligned columns",
+        "--output text prints readable summary",
+        "Typecheck passes"
+      ],
+      "priority": 7,
+      "passes": false,
+      "notes": "",
+      "status": "pending"
+    },
+    {
+      "id": "US-008",
+      "title": "Listings search via CLI",
+      "description": "As an Analyst, I want to search listings by type and ranges to find candidates",
+      "acceptanceCriteria": [
+        "pe listings search supports: --type, --min-price, --max-price, --min-profit, --max-profit, --min-revenue, --max-revenue, --verified, --recast, --locations",
+        "Results include derived fields: cashOnCashReturn, irr5yrUnlevered, moic, dscr, daysOnMarket",
+        "Uses existing listingsService.searchListings from src/services/listings.ts",
+        "Typecheck passes",
+        "Integration test passes with seeded DB"
+      ],
+      "priority": 8,
+      "passes": false,
+      "notes": "",
+      "status": "pending"
+    },
+    {
+      "id": "US-009",
+      "title": "Post-fetch computed metric filtering",
+      "description": "As an Analyst, I want filters on computed metrics (CoC, IRR, DSCR, MOIC, daysOnMarket) to work correctly",
+      "acceptanceCriteria": [
+        "pe listings search --min-coc 0.25 returns only items where cashOnCashReturn >= 0.25",
+        "Pagination remains correct: --limit 20 returns 20 matching items by fetching additional pages",
+        "No DynamoDB filter expressions used for computed metrics",
+        "Typecheck passes",
+        "Integration test verifies post-fetch filtering"
+      ],
+      "priority": 9,
+      "passes": false,
+      "notes": "",
+      "status": "pending"
+    },
+    {
+      "id": "US-010",
+      "title": "Listing detail view CLI",
+      "description": "As an Analyst, I want to fetch a single listing by ID for deep review",
+      "acceptanceCriteria": [
+        "pe listings show <id> --json returns single ProcessedListing",
+        "Returns exit code 2 if not found",
+        "Includes user preference fields (shortlist/dismiss/notes/tags)",
+        "Uses getListingById from src/services/dynamodb/queries.ts",
+        "Typecheck passes"
+      ],
+      "priority": 10,
+      "passes": false,
+      "notes": "",
+      "status": "pending"
+    },
+    {
+      "id": "US-011",
+      "title": "Count listings CLI",
+      "description": "As a Principal, I want counts for a filter set without fetching full items",
+      "acceptanceCriteria": [
+        "pe listings count --type SaaS --max-price 500000 --json returns {count: number}",
+        "Count matches search count for same Dynamo-filterable criteria",
+        "Uses getListingsCount from src/services/dynamodb/queries.ts",
+        "Typecheck passes"
+      ],
+      "priority": 11,
+      "passes": false,
+      "notes": "",
+      "status": "pending"
+    },
+    {
+      "id": "US-012",
+      "title": "Shortlist and unshortlist preferences",
+      "description": "As an Analyst, I want to shortlist deals and retrieve them later",
+      "acceptanceCriteria": [
+        "pe prefs shortlist <id> sets IsShortlisted=true",
+        "pe prefs unshortlist <id> sets IsShortlisted=false",
+        "pe listings show <id> reflects shortlist changes",
+        "Uses UserPreferencesService from src/services/dynamodb/preferences.ts",
+        "Typecheck passes"
+      ],
+      "priority": 12,
+      "passes": false,
+      "notes": "",
+      "status": "pending"
+    },
+    {
+      "id": "US-013",
+      "title": "Dismiss and undismiss preferences",
+      "description": "As an Analyst, I want to dismiss irrelevant listings so they stop showing up",
+      "acceptanceCriteria": [
+        "pe prefs dismiss <id> sets IsDismissed=true and clears shortlist",
+        "pe prefs undismiss <id> sets IsDismissed=false",
+        "pe listings search excludes dismissed by default",
+        "pe listings search --include-dismissed includes dismissed",
+        "Typecheck passes"
+      ],
+      "priority": 13,
+      "passes": false,
+      "notes": "",
+      "status": "pending"
+    },
+    {
+      "id": "US-014",
+      "title": "Notes and tags preferences",
+      "description": "As an Analyst, I want notes/tags to capture investment context",
+      "acceptanceCriteria": [
+        "pe prefs note <id> --text '...' saves UserNotes",
+        "pe prefs tag <id> --add 'vertical:fintech' adds tag",
+        "pe prefs tag <id> --remove 'status:reachout' removes tag",
+        "pe listings show <id> returns tags as array of strings",
+        "Typecheck passes"
+      ],
+      "priority": 14,
+      "passes": false,
+      "notes": "",
+      "status": "pending"
+    },
+    {
+      "id": "US-015",
+      "title": "Scenario analysis command",
+      "description": "As an Analyst, I want to run a scenario model (leverage, hold period, exit multiple delta) and get IRR/MOIC/DSCR outputs",
+      "acceptanceCriteria": [
+        "pe analysis run <id> --leverage 0.5 --hold 5 --exit-multiple-delta 0 --json returns: irr, moic, dscr, cashOnCashReturn, paybackPeriod",
+        "For deterministic fixture, metrics match expected values within tolerance",
+        "Unit test uses toBeCloseTo with 3 decimals",
+        "Typecheck passes"
+      ],
+      "priority": 15,
+      "passes": false,
+      "notes": "",
+      "status": "pending"
+    },
+    {
+      "id": "US-016",
+      "title": "Save and retrieve analysis",
+      "description": "As an Analyst, I want to save scenario results onto the listing for future reference",
+      "acceptanceCriteria": [
+        "pe analysis save <id> --params ... --json persists under LastAnalysis",
+        "pe analysis get <id> --json returns saved analysis with parameters and results",
+        "Saved analysis includes savedAt ISO timestamp",
+        "Uses UserPreferencesService.saveAnalysisResults/getAnalysisResults",
+        "Typecheck passes"
+      ],
+      "priority": 16,
+      "passes": false,
+      "notes": "",
+      "status": "pending"
+    },
+    {
+      "id": "US-017",
+      "title": "TUI entrypoint and navigation shell",
+      "description": "As a Principal, I want to launch pe tui and navigate between main sections",
+      "acceptanceCriteria": [
+        "pe tui starts without crashing",
+        "Top nav includes: Sourcing, Pipeline, Analysis, Reports, Agent",
+        "Keyboard shortcuts 1-5 switch tabs",
+        "q quits the application",
+        "Uses Ink (React for CLI)",
+        "Typecheck passes",
+        "Ink unit test with stdin/stdout assertions passes"
+      ],
+      "priority": 17,
+      "passes": false,
+      "notes": "",
+      "status": "pending"
+    },
+    {
+      "id": "US-018",
+      "title": "Global status bar",
+      "description": "As a user, I want to always see which DB endpoint/profile I'm on and whether I'm in mock/real mode",
+      "acceptanceCriteria": [
+        "Status bar shows: active profile name, DynamoDB endpoint, cache status, LLM provider (mock/real)",
+        "Visible in all tabs",
+        "Typecheck passes",
+        "Ink snapshot test passes"
+      ],
+      "priority": 18,
+      "passes": false,
+      "notes": "",
+      "status": "pending"
+    },
+    {
+      "id": "US-019",
+      "title": "Loading, error, and empty states",
+      "description": "As a user, I want clear feedback when data is loading or unavailable",
+      "acceptanceCriteria": [
+        "When query in flight: show spinner + 'Loading listings...'",
+        "When DB unreachable: show error panel with retry hint",
+        "When no results: show 'No results' + suggested filter changes",
+        "Typecheck passes",
+        "Component tests with mocked service layer pass"
+      ],
+      "priority": 19,
+      "passes": false,
+      "notes": "",
+      "status": "pending"
+    },
+    {
+      "id": "US-020",
+      "title": "Listings table view with sort and paging",
+      "description": "As an Analyst, I want a sortable table of listings with key metrics",
+      "acceptanceCriteria": [
+        "Table columns: Title, Type, Asking, Profit, CoC, IRR, DSCR, Days, Status",
+        "Arrow keys move selection",
+        "Enter opens detail pane",
+        "n/p for next/previous page",
+        "Typecheck passes",
+        "Ink test with fixtures and keyboard input passes"
+      ],
+      "priority": 20,
+      "passes": false,
+      "notes": "",
+      "status": "pending"
+    },
+    {
+      "id": "US-021",
+      "title": "Filters drawer in TUI",
+      "description": "As an Analyst, I want to filter interactively including computed metrics",
+      "acceptanceCriteria": [
+        "f toggles filter drawer",
+        "Filters include: type multiselect, price/profit/revenue ranges, min/max CoC, IRR, DSCR, MOIC, daysOnMarket",
+        "Applying filters updates result count and table",
+        "Typecheck passes",
+        "Ink test for drawer toggle and filter application passes"
+      ],
+      "priority": 21,
+      "passes": false,
+      "notes": "",
+      "status": "pending"
+    },
+    {
+      "id": "US-022",
+      "title": "Listing detail pane with preference actions",
+      "description": "As an Analyst, I want to see details and take actions without leaving the screen",
+      "acceptanceCriteria": [
+        "Detail pane shows: full description (scrollable), key metrics, badges (verified/recast/removed), preference status",
+        "Hotkeys: s=shortlist toggle, d=dismiss toggle, e=edit notes, t=edit tags",
+        "Typecheck passes",
+        "Ink test with mocked CLI adapter passes"
+      ],
+      "priority": 22,
+      "passes": false,
+      "notes": "",
+      "status": "pending"
+    },
+    {
+      "id": "US-023",
+      "title": "Agent chat panel calling CLI tools",
+      "description": "As a Principal, I want to ask in natural language and have the system run the right CLI commands",
+      "acceptanceCriteria": [
+        "Agent panel accepts user input",
+        "In mock mode: agent receives prompt, emits plan, executes CLI calls, displays answer with listing IDs",
+        "Guardrail: mutating actions require confirmation unless PE_AGENT_AUTO_APPROVE=1",
+        "Typecheck passes",
+        "Test with PE_LLM_PROVIDER=mock passes"
+      ],
+      "priority": 23,
+      "passes": false,
+      "notes": "",
+      "status": "pending"
+    },
+    {
+      "id": "US-024",
+      "title": "Agent command trace and raw JSON view",
+      "description": "As an Analyst, I want to inspect exactly what the agent did",
+      "acceptanceCriteria": [
+        "Agent output includes collapsible 'Command Trace'",
+        "x toggles raw JSON panel for last command",
+        "Typecheck passes",
+        "Ink test with mock response passes"
+      ],
+      "priority": 24,
+      "passes": false,
+      "notes": "",
+      "status": "pending"
+    },
+    {
+      "id": "US-025",
+      "title": "Pipeline stages persisted locally",
+      "description": "As a Principal, I want to track stage per listing even if listing disappears from marketplace",
+      "acceptanceCriteria": [
+        "pe pipeline set-stage <id> --stage NDA sets stage",
+        "Stages: New, Contacted, NDA, LOI, Diligence, Closed/Lost",
+        "Pipeline stored locally at ~/.pe/pipeline.db (SQLite or JSON)",
+        "pe pipeline list --stage NDA --json returns items with lastUpdated",
+        "Typecheck passes"
+      ],
+      "priority": 25,
+      "passes": false,
+      "notes": "",
+      "status": "pending"
+    },
+    {
+      "id": "US-026",
+      "title": "Due diligence checklist templates",
+      "description": "As an Analyst, I want a standardized diligence checklist I can run and mark complete",
+      "acceptanceCriteria": [
+        "pe pipeline checklist init <id> --template saas-basic initializes checklist",
+        "pe pipeline checklist status <id> shows tasks with states: todo/doing/done/blocked",
+        "pe pipeline checklist complete <id> --task 'Verify churn cohorts' marks task done",
+        "Typecheck passes"
+      ],
+      "priority": 26,
+      "passes": false,
+      "notes": "",
+      "status": "pending"
+    },
+    {
+      "id": "US-027",
+      "title": "Investment memo generation",
+      "description": "As a Principal, I want a consistent memo format I can export as Markdown",
+      "acceptanceCriteria": [
+        "pe report memo <id> --format md writes ./out/<id>-memo.md",
+        "Memo contains: Deal summary, Key metrics, Risks & mitigations, Diligence status, Scenario analysis",
+        "In mock LLM mode, market/competition sections come from fixtures",
+        "Typecheck passes",
+        "Snapshot test for memo content passes"
+      ],
+      "priority": 27,
+      "passes": false,
+      "notes": "",
+      "status": "pending"
+    },
+    {
+      "id": "US-028",
+      "title": "CSV export for shortlist/pipeline",
+      "description": "As Ops, I want to export my shortlist to CSV for external sharing",
+      "acceptanceCriteria": [
+        "pe report export --shortlist --format csv --out shortlist.csv exports",
+        "CSV has header row and one row per shortlisted deal",
+        "Typecheck passes",
+        "Test verifies line count matches shortlist count + 1"
+      ],
+      "priority": 28,
+      "passes": false,
+      "notes": "",
+      "status": "pending"
+    },
+    {
+      "id": "US-029",
+      "title": "Audit log for mutations",
+      "description": "As a Principal, I want an audit trail so changes can be explained and undone",
+      "acceptanceCriteria": [
+        "Every mutating command writes: timestamp, actor (human/agent), command, before/after summary",
+        "Stored as local append-only log",
+        "pe audit tail --limit 20 shows latest entries",
+        "Typecheck passes"
+      ],
+      "priority": 29,
+      "passes": false,
+      "notes": "",
+      "status": "pending"
+    },
+    {
+      "id": "US-030",
+      "title": "Visual regression baselines for TUI",
+      "description": "As a product team, we want to prevent UI regressions in terminal layout",
+      "acceptanceCriteria": [
+        "Visual baselines exist for: Sourcing table, Listing detail, Agent panel",
+        "npm run test:visual runs pixel diffs",
+        "Test exits 0 with no diffs",
+        "Typecheck passes"
+      ],
+      "priority": 30,
+      "passes": false,
+      "notes": "",
+      "status": "pending"
+    },
+    {
+      "id": "US-031",
+      "title": "E2E tests via pseudo-terminal",
+      "description": "As QA/engineering, we want confidence the packaged TUI responds to real key input",
+      "acceptanceCriteria": [
+        "E2E test uses node-pty to spawn pe tui, send keystrokes, assert output transitions",
+        "Test navigates from Sourcing -> Pipeline and exits on q",
+        "npm run test:e2e passes",
+        "Typecheck passes"
+      ],
+      "priority": 31,
+      "passes": false,
+      "notes": "",
+      "status": "pending"
+    }
+  ]
+}

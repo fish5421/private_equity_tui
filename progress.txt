@@ -1,0 +1,17 @@
+## Codebase Patterns
+- Use `node --import tsx` for TypeScript scripts to avoid tsx IPC socket failures in restricted environments.
+- NodeNext requires explicit `.js` extensions on relative imports.
+- Ink UI tests should use the custom `tests/helpers/ink/render.ts` renderer (PassThrough streams with stdin `ref`/`unref`).
+
+## Progress
+- Renamed the Docker Compose service to `dynamodb-local` and aligned scripts/docs.
+- Added `db:local` script and updated harness helpers to target the new service.
+- Ran `pnpm test:harness`; still failing because Docker is not running.
+- Attempted `pnpm test:harness` again; same failure due to Docker not running.
+- Added explicit `.js` extensions to NodeNext relative imports and tightened test typings.
+- Rebuilt Ink test renderer to avoid `ink-testing-library` ESM issues and updated UI snapshots.
+- `pnpm test:harness`, `pnpm typecheck`, and `pnpm test` now pass.
+- Marked US-001 as completed in `prd.json`.
+
+## Blockers
+- None.

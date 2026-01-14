@@ -1,0 +1,18 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`TaskScreen > renders tasks list 1`] = `
+"Tasks (2)
+[ ] HIGH Review pipeline due 2026-02-01
+[x] LOW Archive docs
+Ready
+Press r to refresh | h for help"
+`;
+
+exports[`TaskScreen > toggles help on keypress 1`] = `
+"Tasks (2)
+[ ] HIGH Review pipeline due 2026-02-01
+[x] LOW Archive docs
+Ready
+Press r to refresh | h for help
+Help: r refresh, h toggle help"
+`;

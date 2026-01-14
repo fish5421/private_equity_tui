@@ -1,0 +1,14 @@
+procs:
+  ralph:
+    shell: "read -p 'MAX_ITERATIONS: ' M; MAX_ITERATIONS=$M ./.ralph/ralph.sh"
+    cwd: "<CONFIG_DIR>"
+    stop: SIGINT
+
+  tui:
+    shell: "/Users/petercorreia/projects/ralph-tui/ralph-tui --project . --no-alt-screen"
+    cwd: "<CONFIG_DIR>"
+
+  progress:
+    shell: "tail -F progress.txt"
+    cwd: "<CONFIG_DIR>"
+    autostart: false
