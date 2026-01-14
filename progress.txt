@@ -39,6 +39,9 @@
 - Ran `pnpm typecheck` and `pnpm test`.
 - Added `getListingsCount` DynamoDB scan and wired `pe listings count` with json/table/text output.
 - Added integration coverage to ensure count matches search filters; ran `pnpm typecheck` and `pnpm test`.
+- Added `UserPreferencesService` with shortlist/unshortlist updates and new `pe prefs` commands.
+- Added integration coverage for shortlist toggling and updated `.gitignore` to ignore `.serena/`.
+- Ran `pnpm typecheck` and `pnpm test`.
 
 ## Blockers
 - None.

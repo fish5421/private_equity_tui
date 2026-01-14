@@ -5,6 +5,7 @@ import { Command } from "commander";
 import { getConfigValue, setConfigValue } from "../services/config/store.js";
 import { formatOutput, resolveOutputMode, type CliOutputOptions } from "./output.js";
 import { registerListingsCommands } from "./listings.js";
+import { registerPrefsCommands } from "./prefs.js";
 
 type PackageJson = {
   name?: string;
@@ -48,6 +49,7 @@ const createProgram = (): Command => {
     .option("--output <mode>", "output mode (text|table|json)");
 
   registerListingsCommands(program);
+  registerPrefsCommands(program);
   const configCommand = program.command("config").description("Manage CLI configuration");
   configCommand
     .command("set")
@@ -88,7 +90,6 @@ const createProgram = (): Command => {
         process.exitCode = 1;
       }
     });
-  program.command("prefs").description("Manage listing preferences");
   program.command("analysis").description("Run scenario analysis");
   program.command("pipeline").description("Track pipeline stages");
   program.command("report").description("Generate reports");

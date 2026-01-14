@@ -8,3 +8,4 @@ pnpm-lock.yaml
 .ralph/state.json
 .ralph/archive/
 .ralph/.last-branch
+.serena/
