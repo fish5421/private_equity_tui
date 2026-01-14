@@ -42,9 +42,9 @@
         "Typecheck passes"
       ],
       "priority": 3,
-      "passes": false,
+      "passes": true,
       "notes": "",
-      "status": "pending"
+      "status": "completed"
     },
     {
       "id": "US-004",

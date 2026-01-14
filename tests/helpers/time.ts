@@ -1,10 +1,4 @@
-import { vi } from "vitest";
-
-export const freezeTime = (date: Date) => {
-  vi.useFakeTimers();
-  vi.setSystemTime(date);
-  return () => vi.useRealTimers();
-};
+export { freezeTime } from "../utils/freezeTime.js";
 
 export const waitFor = async (
   predicate: () => boolean,
