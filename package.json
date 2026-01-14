@@ -17,9 +17,13 @@
     "test:db:truncate": "node --import tsx scripts/test/truncateTables.ts",
     "test:harness": "node --import tsx scripts/test/validateHarness.ts"
   },
+  "bin": {
+    "pe": "./bin/pe.js"
+  },
   "dependencies": {
     "@aws-sdk/client-dynamodb": "^3.590.0",
     "@aws-sdk/lib-dynamodb": "^3.590.0",
+    "commander": "^14.0.2",
     "ink": "^4.4.1",
     "ink-testing-library": "^2.1.0",
     "react": "^18.2.0"

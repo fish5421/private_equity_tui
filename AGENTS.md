@@ -118,6 +118,10 @@ describe("MyRepository", () => {
 });
 ```
 
+### CLI
+
+- CLI entrypoint lives at `src/cli/index.ts` and is executed via `bin/pe.js` using `node --import tsx`.
+
 ## Planning
 
 ### Creating Plans
