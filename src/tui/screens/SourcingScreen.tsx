@@ -1,11 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Box, Text, useInput } from "ink";
+import { Box, Text, useInput, useStdout } from "ink";
 import { listingsService } from "../../services/listings.js";
 import type { ListingsSearchOptions, ProcessedListing } from "../../services/listings.js";
-import type { ListingsClient } from "../types.js";
+import { UserPreferencesService } from "../../services/dynamodb/preferences.js";
+import type { ListingsClient, PreferencesClient } from "../types.js";
 
 export type SourcingScreenProps = {
   listingsClient?: ListingsClient;
+  preferencesClient?: PreferencesClient;
 };
 
 type LoadState = "loading" | "ready" | "error";
@@ -14,6 +16,9 @@ const DEFAULT_HINT = "Press r to retry.";
 const EMPTY_HINT = "Try widening filters like type, price, or profit.";
 const DB_ERROR_PATTERNS = [/ECONNREFUSED/i, /UnknownEndpoint/i, /ENOTFOUND/i, /NetworkingError/i];
 const PAGE_SIZE = 8;
+const DETAIL_DESCRIPTION_LINES = 6;
+const DETAIL_DESCRIPTION_MIN_WIDTH = 40;
+const DESCRIPTION_PLACEHOLDER = "No description available.";
 
 type SortKey =
   | "title"
@@ -61,6 +66,8 @@ type FilterState = {
   maxDaysOnMarket?: number;
 };
 
+type DetailEditMode = "notes" | "tags";
+
 type FilterEntry =
   | {
       id: string;
@@ -101,6 +108,62 @@ const formatMetric = (value: number): string =>
   Number.isFinite(value) ? value.toFixed(2) : "";
 
 const formatDays = (value: number): string => (Number.isFinite(value) ? `${value}` : "");
+
+const formatPreferenceValue = (value: string | null | undefined): string => {
+  if (typeof value !== "string") {
+    return "None";
+  }
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : "None";
+};
+
+const formatPreferenceTags = (tags: string[] | undefined): string =>
+  tags && tags.length > 0 ? tags.join(", ") : "None";
+
+const normalizeDescription = (value: string | undefined): string => {
+  if (typeof value !== "string") {
+    return DESCRIPTION_PLACEHOLDER;
+  }
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : DESCRIPTION_PLACEHOLDER;
+};
+
+const wrapText = (value: string, width: number): string[] => {
+  if (width <= 0) {
+    return [value];
+  }
+  const lines: string[] = [];
+  const paragraphs = value.split(/\r?\n/);
+
+  for (const paragraph of paragraphs) {
+    const trimmed = paragraph.trim();
+    if (!trimmed) {
+      lines.push("");
+      continue;
+    }
+    const words = trimmed.split(/\s+/).filter(Boolean);
+    let current = words[0] ?? "";
+
+    for (const word of words.slice(1)) {
+      if (current.length + word.length + 1 <= width) {
+        current = `${current} ${word}`;
+      } else {
+        lines.push(current);
+        current = word;
+      }
+    }
+
+    lines.push(current);
+  }
+
+  return lines.length > 0 ? lines : [""];
+};
+
+const parseTagsInput = (value: string): string[] =>
+  value
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean);
 
 const DEFAULT_FILTERS: FilterState = {
   types: []
@@ -393,6 +456,20 @@ const resolveStatus = (listing: ProcessedListing): string => {
   return "Active";
 };
 
+const buildBadges = (listing: ProcessedListing): string[] => {
+  const badges: string[] = [];
+  if (listing.isVerified) {
+    badges.push("Verified");
+  }
+  if (listing.isRecast) {
+    badges.push("Recast");
+  }
+  if (listing.isDismissed) {
+    badges.push("Removed");
+  }
+  return badges;
+};
+
 const truncateCell = (value: string, width: number): string => {
   if (value.length <= width) {
     return value;
@@ -482,6 +559,30 @@ const defaultListingsClient: ListingsClient = {
   searchListings: (options?: ListingsSearchOptions) => listingsService.searchListings(options)
 };
 
+const createDefaultPreferencesClient = (): PreferencesClient => {
+  const preferences = new UserPreferencesService();
+  return {
+    setShortlist: async (listingId, isShortlisted) => {
+      if (isShortlisted) {
+        await preferences.addToShortlist(listingId);
+      } else {
+        await preferences.removeFromShortlist(listingId);
+      }
+    },
+    setDismissed: async (listingId, isDismissed) => {
+      if (isDismissed) {
+        await preferences.dismissListing(listingId);
+      } else {
+        await preferences.undismissListing(listingId);
+      }
+    },
+    setNotes: (listingId, notes) => preferences.setNotes(listingId, notes),
+    setTags: (listingId, tags) => preferences.setTags(listingId, tags)
+  };
+};
+
+const defaultPreferencesClient = createDefaultPreferencesClient();
+
 const resolveErrorMessage = (error: unknown): string => {
   const message = error instanceof Error ? error.message : String(error);
   if (DB_ERROR_PATTERNS.some((pattern) => pattern.test(message))) {
@@ -491,8 +592,10 @@ const resolveErrorMessage = (error: unknown): string => {
 };
 
 export const SourcingScreen: React.FC<SourcingScreenProps> = ({
-  listingsClient = defaultListingsClient
+  listingsClient = defaultListingsClient,
+  preferencesClient = defaultPreferencesClient
 }) => {
+  const { stdout } = useStdout();
   const [status, setStatus] = useState<LoadState>("loading");
   const [listings, setListings] = useState<ProcessedListing[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -503,6 +606,12 @@ export const SourcingScreen: React.FC<SourcingScreenProps> = ({
     SORT_OPTIONS[0]?.defaultDirection ?? "asc"
   );
   const [showDetail, setShowDetail] = useState(false);
+  const [detailScrollOffset, setDetailScrollOffset] = useState(0);
+  const [detailMessage, setDetailMessage] = useState<string | null>(null);
+  const [detailError, setDetailError] = useState<string | null>(null);
+  const [editMode, setEditMode] = useState<DetailEditMode | null>(null);
+  const [editBuffer, setEditBuffer] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const [activeFilterIndex, setActiveFilterIndex] = useState(0);
   const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS);
@@ -648,7 +757,31 @@ export const SourcingScreen: React.FC<SourcingScreenProps> = ({
     setSelectedIndex(0);
     setPageIndex(0);
     setShowDetail(false);
+    setDetailScrollOffset(0);
+    setDetailMessage(null);
+    setDetailError(null);
+    setEditMode(null);
+    setEditBuffer("");
   }, [searchOptions]);
+
+  useEffect(() => {
+    if (!selectedListing) {
+      return;
+    }
+    setDetailScrollOffset(0);
+    setDetailMessage(null);
+    setDetailError(null);
+    setEditMode(null);
+    setEditBuffer("");
+  }, [selectedListing?.id]);
+
+  useEffect(() => {
+    if (!showDetail) {
+      setEditMode(null);
+      setEditBuffer("");
+      setDetailError(null);
+    }
+  }, [showDetail]);
 
   const toggleTypeFilter = useCallback((value: string) => {
     setFilters((prev) => {
@@ -662,7 +795,158 @@ export const SourcingScreen: React.FC<SourcingScreenProps> = ({
     });
   }, []);
 
+  const updateListingState = useCallback(
+    (listingId: string, updates: Partial<ProcessedListing>) => {
+      setListings((prev) =>
+        prev.map((listing) =>
+          listing.id === listingId
+            ? {
+                ...listing,
+                ...updates
+              }
+            : listing
+        )
+      );
+    },
+    []
+  );
+
+  const resolveActionError = (error: unknown): string =>
+    error instanceof Error ? error.message : "Unable to update listing.";
+
+  const handleShortlistToggle = useCallback(async () => {
+    if (!selectedListing) {
+      return;
+    }
+    const nextShortlisted = !selectedListing.isShortlisted;
+    setIsSaving(true);
+    setDetailMessage(null);
+    setDetailError(null);
+
+    try {
+      await preferencesClient.setShortlist(selectedListing.id, nextShortlisted);
+      updateListingState(selectedListing.id, { isShortlisted: nextShortlisted });
+      setDetailMessage(nextShortlisted ? "Shortlisted listing." : "Removed from shortlist.");
+    } catch (error) {
+      setDetailError(resolveActionError(error));
+    } finally {
+      setIsSaving(false);
+    }
+  }, [preferencesClient, selectedListing, updateListingState]);
+
+  const handleDismissToggle = useCallback(async () => {
+    if (!selectedListing) {
+      return;
+    }
+    const nextDismissed = !selectedListing.isDismissed;
+    setIsSaving(true);
+    setDetailMessage(null);
+    setDetailError(null);
+
+    try {
+      await preferencesClient.setDismissed(selectedListing.id, nextDismissed);
+      updateListingState(selectedListing.id, {
+        isDismissed: nextDismissed,
+        isShortlisted: nextDismissed ? false : selectedListing.isShortlisted
+      });
+      setDetailMessage(nextDismissed ? "Dismissed listing." : "Restored listing.");
+    } catch (error) {
+      setDetailError(resolveActionError(error));
+    } finally {
+      setIsSaving(false);
+    }
+  }, [preferencesClient, selectedListing, updateListingState]);
+
+  const startEdit = useCallback(
+    (mode: DetailEditMode) => {
+      if (!selectedListing) {
+        return;
+      }
+      setDetailMessage(null);
+      setDetailError(null);
+      setEditMode(mode);
+      if (mode === "notes") {
+        setEditBuffer(selectedListing.userNotes ?? "");
+      } else {
+        setEditBuffer((selectedListing.userTags ?? []).join(", "));
+      }
+    },
+    [selectedListing]
+  );
+
+  const saveEdit = useCallback(async () => {
+    if (!selectedListing || !editMode) {
+      return;
+    }
+    setIsSaving(true);
+    setDetailMessage(null);
+    setDetailError(null);
+
+    try {
+      if (editMode === "notes") {
+        const trimmed = editBuffer.trim();
+        if (!trimmed) {
+          setDetailError("Note text is required.");
+          return;
+        }
+        const savedNotes = await preferencesClient.setNotes(selectedListing.id, trimmed);
+        updateListingState(selectedListing.id, { userNotes: savedNotes });
+        setDetailMessage("Notes saved.");
+      } else {
+        const tags = parseTagsInput(editBuffer);
+        const savedTags = await preferencesClient.setTags(selectedListing.id, tags);
+        updateListingState(selectedListing.id, { userTags: savedTags });
+        setDetailMessage("Tags updated.");
+      }
+      setEditMode(null);
+      setEditBuffer("");
+    } catch (error) {
+      setDetailError(resolveActionError(error));
+    } finally {
+      setIsSaving(false);
+    }
+  }, [editBuffer, editMode, preferencesClient, selectedListing, updateListingState]);
+
+  const detailWidth = Math.max(DETAIL_DESCRIPTION_MIN_WIDTH, (stdout?.columns ?? 100) - 4);
+  const descriptionText = normalizeDescription(selectedListing?.description);
+  const descriptionLines = useMemo(
+    () => wrapText(descriptionText, detailWidth),
+    [descriptionText, detailWidth]
+  );
+  const detailMaxScroll = Math.max(0, descriptionLines.length - DETAIL_DESCRIPTION_LINES);
+  const clampedDetailScroll = Math.min(detailScrollOffset, detailMaxScroll);
+
+  useEffect(() => {
+    if (detailScrollOffset > detailMaxScroll) {
+      setDetailScrollOffset(detailMaxScroll);
+    }
+  }, [detailMaxScroll, detailScrollOffset]);
+
   useInput((input, key) => {
+    if (editMode) {
+      if (key?.escape) {
+        setEditMode(null);
+        setEditBuffer("");
+        setDetailError(null);
+        return;
+      }
+
+      if (key?.return) {
+        void saveEdit();
+        return;
+      }
+
+      if (key?.backspace) {
+        setEditBuffer((prev) => prev.slice(0, -1));
+        return;
+      }
+
+      if (input) {
+        setEditBuffer((prev) => `${prev}${input}`);
+      }
+      return;
+    }
+
     if (input === "f") {
       setShowFilters((prev) => !prev);
       return;
@@ -717,6 +1001,38 @@ export const SourcingScreen: React.FC<SourcingScreenProps> = ({
       return;
     }
 
+    if (showDetail) {
+      if (input === "s") {
+        void handleShortlistToggle();
+        return;
+      }
+
+      if (input === "d") {
+        void handleDismissToggle();
+        return;
+      }
+
+      if (input === "e") {
+        startEdit("notes");
+        return;
+      }
+
+      if (input === "t") {
+        startEdit("tags");
+        return;
+      }
+
+      if (input === "[") {
+        setDetailScrollOffset((prev) => Math.max(0, prev - 1));
+        return;
+      }
+
+      if (input === "]") {
+        setDetailScrollOffset((prev) => Math.min(detailMaxScroll, prev + 1));
+        return;
+      }
+    }
+
     if (input === "n") {
       const nextPage = Math.min(clampedPageIndex + 1, Math.max(0, pageCount - 1));
       if (nextPage !== clampedPageIndex) {
@@ -735,7 +1051,7 @@ export const SourcingScreen: React.FC<SourcingScreenProps> = ({
       return;
     }
 
-    if (input === "s") {
+    if (!showDetail && input === "s") {
       const nextIndex = (sortIndex + 1) % SORT_OPTIONS.length;
       setSortIndex(nextIndex);
       setSortDirection(SORT_OPTIONS[nextIndex]?.defaultDirection ?? "asc");
@@ -744,7 +1060,7 @@ export const SourcingScreen: React.FC<SourcingScreenProps> = ({
       return;
     }
 
-    if (input === "S") {
+    if (!showDetail && input === "S") {
       setSortDirection((prev) => (prev === "asc" ? "desc" : "asc"));
       setSelectedIndex(0);
       setPageIndex(0);
@@ -834,6 +1150,31 @@ export const SourcingScreen: React.FC<SourcingScreenProps> = ({
   const pageLabel =
     pageCount === 0 ? "Page 0/0" : `Page ${clampedPageIndex + 1}/${pageCount}`;
   const summaryLine = `Results: ${totalCount} | ${filterSummary}`;
+  const detailBadges = selectedListing ? buildBadges(selectedListing) : [];
+  const badgeLine =
+    detailBadges.length > 0 ? `Badges: ${detailBadges.join(" | ")}` : "Badges: None";
+  const preferenceLine = selectedListing
+    ? `Shortlisted: ${selectedListing.isShortlisted ? "Yes" : "No"} | Dismissed: ${
+        selectedListing.isDismissed ? "Yes" : "No"
+      }`
+    : "";
+  const notesLine = selectedListing
+    ? `Notes: ${formatPreferenceValue(selectedListing.userNotes)}`
+    : "";
+  const tagsLine = selectedListing
+    ? `Tags: ${formatPreferenceTags(selectedListing.userTags)}`
+    : "";
+  const visibleDescriptionLines = descriptionLines.slice(
+    clampedDetailScroll,
+    clampedDetailScroll + DETAIL_DESCRIPTION_LINES
+  );
+  const descriptionScrollHint =
+    descriptionLines.length > DETAIL_DESCRIPTION_LINES
+      ? `Scroll [ / ] (${clampedDetailScroll + 1}-${Math.min(
+          clampedDetailScroll + DETAIL_DESCRIPTION_LINES,
+          descriptionLines.length
+        )} of ${descriptionLines.length})`
+      : "";
 
   return (
     <Box flexDirection="column" marginTop={1}>
@@ -882,6 +1223,32 @@ export const SourcingScreen: React.FC<SourcingScreenProps> = ({
                 {`CoC ${formatPercent(selectedListing.cashOnCashReturn)} | IRR ${formatPercent(selectedListing.irr5yrUnlevered)} | MOIC ${formatMetric(selectedListing.moic)} | DSCR ${formatMetric(selectedListing.dscr)} | Days ${formatDays(selectedListing.daysOnMarket)}`}
               </Text>
               <Text dimColor>{`Status: ${resolveStatus(selectedListing)}`}</Text>
+              <Text dimColor>{badgeLine}</Text>
+              <Text dimColor>{preferenceLine}</Text>
+              <Text dimColor>{notesLine}</Text>
+              <Text dimColor>{tagsLine}</Text>
+              <Box flexDirection="column" marginTop={1}>
+                <Text bold>Description</Text>
+                {visibleDescriptionLines.map((line, index) => (
+                  <Text key={`${selectedListing.id}-desc-${index}`}>{line || " "}</Text>
+                ))}
+                {descriptionScrollHint ? <Text dimColor>{descriptionScrollHint}</Text> : null}
+              </Box>
+              <Text dimColor>
+                Actions: s shortlist, d dismiss, e notes, t tags, [ / ] scroll, enter to close.
+              </Text>
+              {editMode ? (
+                <Box flexDirection="column" marginTop={1}>
+                  <Text color="yellow">
+                    {editMode === "notes" ? "Edit notes" : "Edit tags (comma separated)"}
+                  </Text>
+                  <Text>{`> ${editBuffer}`}</Text>
+                  <Text dimColor>Enter to save, esc to cancel.</Text>
+                </Box>
+              ) : null}
+              {isSaving ? <Text dimColor>Saving...</Text> : null}
+              {detailMessage ? <Text color="green">{detailMessage}</Text> : null}
+              {detailError ? <Text color="red">{detailError}</Text> : null}
             </Box>
           ) : null}
         </Box>

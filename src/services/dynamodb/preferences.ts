@@ -154,6 +154,19 @@ export class UserPreferencesService {
     return nextTags;
   }
 
+  async setTags(listingId: string, tags: string[]): Promise<string[]> {
+    if (!listingId) {
+      throw new Error("Listing id is required");
+    }
+    if (!Array.isArray(tags)) {
+      throw new Error("Tags are required");
+    }
+
+    const nextTags = normalizeTagList(tags);
+    await this.updateListing(listingId, { UserTags: nextTags });
+    return nextTags;
+  }
+
   async removeTag(listingId: string, tag: string): Promise<string[]> {
     if (!listingId) {
       throw new Error("Listing id is required");

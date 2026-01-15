@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import { Box, Text, useApp, useInput } from "ink";
 import { StatusBar } from "./components/StatusBar.js";
 import { SourcingScreen } from "./screens/SourcingScreen.js";
-import type { ListingsClient } from "./types.js";
+import type { ListingsClient, PreferencesClient } from "./types.js";
 
 type TabDefinition = {
   id: "sourcing" | "pipeline" | "analysis" | "reports" | "agent";
@@ -49,9 +49,10 @@ const getTabByShortcut = (shortcut: string): TabDefinition | undefined =>
 
 export type TuiAppProps = {
   listingsClient?: ListingsClient;
+  preferencesClient?: PreferencesClient;
 };
 
-export const TuiApp: React.FC<TuiAppProps> = ({ listingsClient }) => {
+export const TuiApp: React.FC<TuiAppProps> = ({ listingsClient, preferencesClient }) => {
   const { exit } = useApp();
   const [activeTabId, setActiveTabId] = useState<TabDefinition["id"]>(
     TAB_DEFINITIONS[0].id
@@ -75,7 +76,9 @@ export const TuiApp: React.FC<TuiAppProps> = ({ listingsClient }) => {
 
   const tabContent = useMemo(() => {
     if (activeTabId === "sourcing") {
-      return <SourcingScreen listingsClient={listingsClient} />;
+      return (
+        <SourcingScreen listingsClient={listingsClient} preferencesClient={preferencesClient} />
+      );
     }
 
     return (

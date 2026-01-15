@@ -1,7 +1,7 @@
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { SourcingScreen } from "../../src/tui/screens/SourcingScreen.js";
-import type { ListingsClient } from "../../src/tui/types.js";
+import type { ListingsClient, PreferencesClient } from "../../src/tui/types.js";
 import type { ProcessedListing } from "../../src/services/listings.js";
 import { renderInk } from "../helpers/ink/render.js";
 import { waitFor } from "../helpers/time.js";
@@ -12,10 +12,21 @@ const createListingsClient = (
   searchListings
 });
 
+const createPreferencesClient = (
+  overrides: Partial<PreferencesClient> = {}
+): PreferencesClient => ({
+  setShortlist: async () => undefined,
+  setDismissed: async () => undefined,
+  setNotes: async (_listingId: string, notes: string) => notes,
+  setTags: async (_listingId: string, tags: string[]) => tags,
+  ...overrides
+});
+
 const createListing = (index: number, overrides: Partial<ProcessedListing> = {}): ProcessedListing => ({
   id: `listing-${index}`,
   title: `Listing ${index}`,
   type: index % 2 === 0 ? "SaaS" : "Content",
+  description: `Description for listing ${index}.`,
   askingPrice: 100000 + index * 5000,
   annualRevenue: 80000 + index * 2000,
   annualProfit: 20000 + index * 1000,
@@ -116,5 +127,52 @@ describe("SourcingScreen", () => {
 
     view.stdin.write("\r");
     await waitFor(() => view.getOutput().includes("Detail: Listing 9"));
+  });
+
+  it("updates preferences from detail pane with mocked client", async () => {
+    const fixtures = [createListing(1, { userNotes: null, userTags: [] })];
+    const listingsClient = createListingsClient(async () => fixtures);
+    const preferencesClient = createPreferencesClient({
+      setShortlist: vi.fn(async () => undefined),
+      setDismissed: vi.fn(async () => undefined),
+      setNotes: vi.fn(async (_id: string, notes: string) => notes),
+      setTags: vi.fn(async (_id: string, tags: string[]) => tags)
+    });
+    const view = renderInk(
+      <SourcingScreen listingsClient={listingsClient} preferencesClient={preferencesClient} />,
+      {
+        width: 120,
+        height: 40
+      }
+    );
+
+    await waitFor(() => view.getOutput().includes("Listing 1"));
+
+    view.stdin.write("\r");
+    await waitFor(() => view.getOutput().includes("Detail: Listing 1"));
+
+    view.stdin.write("s");
+    await waitFor(() => view.getOutput().includes("Shortlisted: Yes"));
+    expect(preferencesClient.setShortlist).toHaveBeenCalledWith("listing-1", true);
+
+    view.stdin.write("d");
+    await waitFor(() => view.getOutput().includes("Dismissed: Yes"));
+    expect(preferencesClient.setDismissed).toHaveBeenCalledWith("listing-1", true);
+
+    view.stdin.write("e");
+    await waitFor(() => view.getOutput().includes("Edit notes"));
+    view.stdin.write("New notes");
+    await waitFor(() => view.getOutput().includes("> New notes"));
+    view.stdin.write("\r");
+    await waitFor(() => view.getOutput().includes("Notes: New notes"));
+    expect(preferencesClient.setNotes).toHaveBeenCalledWith("listing-1", "New notes");
+
+    view.stdin.write("t");
+    await waitFor(() => view.getOutput().includes("Edit tags"));
+    view.stdin.write("alpha, beta");
+    await waitFor(() => view.getOutput().includes("> alpha, beta"));
+    view.stdin.write("\r");
+    await waitFor(() => view.getOutput().includes("Tags: alpha, beta"));
+    expect(preferencesClient.setTags).toHaveBeenCalledWith("listing-1", ["alpha", "beta"]);
   });
 });

@@ -15,6 +15,7 @@ export type ListingItem = {
   BusinessID: string;
   Title: string;
   Type: string;
+  Description?: string;
   AskingPriceValue: number;
   TotalRevenueAnnual: number;
   AnnualProfit: number;
@@ -33,6 +34,7 @@ export type Listing = {
   id: string;
   title: string;
   type: string;
+  description?: string;
   askingPrice: number;
   annualRevenue: number;
   annualProfit: number;
@@ -91,6 +93,7 @@ export const toListing = (item: ListingItem): Listing => ({
   id: item.BusinessID,
   title: item.Title,
   type: item.Type,
+  description: item.Description,
   askingPrice: item.AskingPriceValue,
   annualRevenue: item.TotalRevenueAnnual,
   annualProfit: item.AnnualProfit,

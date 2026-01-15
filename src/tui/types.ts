@@ -7,3 +7,10 @@ export type ListingsClient = {
     import("../services/listings.js").ProcessedListing[]
   >;
 };
+
+export type PreferencesClient = {
+  setShortlist(listingId: string, isShortlisted: boolean): Promise<void>;
+  setDismissed(listingId: string, isDismissed: boolean): Promise<void>;
+  setNotes(listingId: string, notes: string): Promise<string>;
+  setTags(listingId: string, tags: string[]): Promise<string[]>;
+};

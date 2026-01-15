@@ -326,7 +326,7 @@
         "Ink test for drawer toggle and filter application passes"
       ],
       "priority": 21,
-      "passes": false,
+      "passes": true,
       "notes": "",
       "status": "completed"
     },
@@ -343,7 +343,7 @@
       "priority": 22,
       "passes": false,
       "notes": "",
-      "status": "pending"
+      "status": "completed"
     },
     {
       "id": "US-023",

@@ -69,3 +69,5 @@
 - Ran `pnpm test`.
 - Added Sourcing filter drawer with type toggles and numeric range filters, plus result summary updates and UI tests/snapshots.
 - Ran `pnpm test`.
+- Added Sourcing detail pane preferences (shortlist/dismiss/notes/tags), scrollable description support, and a mocked preferences client path.
+- Added UI test coverage for preference actions and ran `pnpm typecheck` plus `pnpm test`.
