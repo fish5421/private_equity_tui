@@ -1,9 +1,13 @@
 import { Command } from "commander";
-import { formatOutput, resolveOutputMode, type CliOutputOptions } from "./output.js";
+import { formatOutput, resolveOutputMode, type CliOutputOptions, type OutputMode } from "./output.js";
 import {
+  CHECKLIST_TEMPLATES,
   PipelineService,
   PIPELINE_STAGES,
+  parseChecklistTemplate,
   parsePipelineStage,
+  type ChecklistEntry,
+  type ChecklistTemplate,
   type PipelineEntry,
   type PipelineStage
 } from "../services/pipeline.js";
@@ -16,11 +20,26 @@ type ListOptions = {
   stage?: string;
 };
 
+type ChecklistInitOptions = {
+  template?: string;
+};
+
+type ChecklistCompleteOptions = {
+  task?: string;
+};
+
 const parseStageOption = (value: string | undefined): PipelineStage | undefined => {
   if (typeof value === "undefined") {
     return undefined;
   }
   return parsePipelineStage(value);
+};
+
+const parseTemplateOption = (value: string | undefined): ChecklistTemplate | undefined => {
+  if (typeof value === "undefined") {
+    return undefined;
+  }
+  return parseChecklistTemplate(value);
 };
 
 const formatEntryText = (entry: PipelineEntry): string =>
@@ -40,6 +59,47 @@ const tableFormat = {
     { key: "lastUpdated", header: "Last Updated" }
   ]
 } satisfies { columns: Array<{ key: keyof PipelineEntry; header: string }> };
+
+type ChecklistTaskRow = {
+  task: string;
+  status: string;
+};
+
+const checklistTableFormat = {
+  columns: [
+    { key: "task", header: "Task" },
+    { key: "status", header: "Status" }
+  ]
+} satisfies { columns: Array<{ key: keyof ChecklistTaskRow; header: string }> };
+
+const formatChecklistText = (entry: ChecklistEntry): string => {
+  const lines = [
+    `Checklist for ${entry.id} (${entry.template})`,
+    `Updated: ${entry.lastUpdated}`,
+    ...entry.tasks.map((task) => `[${task.status}] ${task.title}`)
+  ];
+
+  return lines.join("\n");
+};
+
+const toChecklistRows = (entry: ChecklistEntry): ChecklistTaskRow[] =>
+  entry.tasks.map((task) => ({ task: task.title, status: task.status }));
+
+const renderChecklistOutput = (entry: ChecklistEntry, outputMode: OutputMode): string => {
+  if (outputMode === "json") {
+    return formatOutput(entry, outputMode, {
+      json: (data) => data
+    });
+  }
+
+  if (outputMode === "table") {
+    return formatOutput(toChecklistRows(entry), outputMode, {
+      table: checklistTableFormat
+    });
+  }
+
+  return formatChecklistText(entry);
+};
 
 export const registerPipelineCommands = (program: Command): void => {
   const pipeline = program.command("pipeline").description("Track pipeline stages");
@@ -89,6 +149,84 @@ export const registerPipelineCommands = (program: Command): void => {
           text: (data) => formatListText(data, stage),
           table: tableFormat
         });
+
+        process.stdout.write(`${output}\n`);
+      } catch (error) {
+        console.error(error instanceof Error ? error.message : String(error));
+        process.exitCode = 1;
+      }
+    });
+
+  const checklist = pipeline.command("checklist").description("Manage diligence checklists");
+  const templateOptions = Object.keys(CHECKLIST_TEMPLATES).join(", ");
+
+  checklist
+    .command("init")
+    .description("Initialize a checklist from a template")
+    .argument("<id>", "Listing ID")
+    .requiredOption("--template <template>", `Template (${templateOptions})`)
+    .action(async (id: string, options: ChecklistInitOptions, command: Command) => {
+      try {
+        const template = parseTemplateOption(options.template);
+        if (!template) {
+          throw new Error("Template is required.");
+        }
+
+        const service = new PipelineService();
+        const entry = await service.initChecklist(id, template);
+
+        const outputMode = await resolveOutputMode(command.optsWithGlobals<CliOutputOptions>());
+        const output = renderChecklistOutput(entry, outputMode);
+
+        process.stdout.write(`${output}\n`);
+      } catch (error) {
+        console.error(error instanceof Error ? error.message : String(error));
+        process.exitCode = 1;
+      }
+    });
+
+  checklist
+    .command("status")
+    .description("Show checklist status for a listing")
+    .argument("<id>", "Listing ID")
+    .action(async (id: string, _options: unknown, command: Command) => {
+      try {
+        const service = new PipelineService();
+        const entry = await service.getChecklist(id);
+
+        if (!entry) {
+          console.error(`Checklist not found for ${id}`);
+          process.exitCode = 2;
+          return;
+        }
+
+        const outputMode = await resolveOutputMode(command.optsWithGlobals<CliOutputOptions>());
+        const output = renderChecklistOutput(entry, outputMode);
+
+        process.stdout.write(`${output}\n`);
+      } catch (error) {
+        console.error(error instanceof Error ? error.message : String(error));
+        process.exitCode = 1;
+      }
+    });
+
+  checklist
+    .command("complete")
+    .description("Mark a checklist task as done")
+    .argument("<id>", "Listing ID")
+    .requiredOption("--task <task>", "Task title to mark complete")
+    .action(async (id: string, options: ChecklistCompleteOptions, command: Command) => {
+      try {
+        const task = options.task?.trim();
+        if (!task) {
+          throw new Error("Task title is required.");
+        }
+
+        const service = new PipelineService();
+        const entry = await service.setChecklistTaskStatus(id, task, "done");
+
+        const outputMode = await resolveOutputMode(command.optsWithGlobals<CliOutputOptions>());
+        const output = renderChecklistOutput(entry, outputMode);
 
         process.stdout.write(`${output}\n`);
       } catch (error) {
