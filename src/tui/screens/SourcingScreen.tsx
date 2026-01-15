@@ -41,6 +41,43 @@ type ColumnDefinition = {
   format?: (listing: ProcessedListing) => string;
 };
 
+type FilterState = {
+  types: string[];
+  minPrice?: number;
+  maxPrice?: number;
+  minProfit?: number;
+  maxProfit?: number;
+  minRevenue?: number;
+  maxRevenue?: number;
+  minCoc?: number;
+  maxCoc?: number;
+  minIrr?: number;
+  maxIrr?: number;
+  minDscr?: number;
+  maxDscr?: number;
+  minMoic?: number;
+  maxMoic?: number;
+  minDaysOnMarket?: number;
+  maxDaysOnMarket?: number;
+};
+
+type FilterEntry =
+  | {
+      id: string;
+      kind: "type";
+      label: string;
+      value: string;
+    }
+  | {
+      id: string;
+      kind: "number";
+      label: string;
+      key: keyof FilterState;
+      step: number;
+      format: (value: number) => string;
+      min?: number;
+    };
+
 const SORT_OPTIONS: SortOption[] = [
   { key: "daysOnMarket", label: "Days", defaultDirection: "asc" },
   { key: "cashOnCashReturn", label: "CoC", defaultDirection: "desc" },
@@ -64,6 +101,281 @@ const formatMetric = (value: number): string =>
   Number.isFinite(value) ? value.toFixed(2) : "";
 
 const formatDays = (value: number): string => (Number.isFinite(value) ? `${value}` : "");
+
+const DEFAULT_FILTERS: FilterState = {
+  types: []
+};
+
+const FILTER_ENTRIES: FilterEntry[] = [
+  { id: "type-saas", kind: "type", label: "Type: SaaS", value: "SaaS" },
+  { id: "type-ecommerce", kind: "type", label: "Type: eCommerce", value: "eCommerce" },
+  { id: "type-content", kind: "type", label: "Type: Content", value: "Content" },
+  {
+    id: "min-price",
+    kind: "number",
+    label: "Min price",
+    key: "minPrice",
+    step: 25000,
+    format: formatCurrency,
+    min: 0
+  },
+  {
+    id: "max-price",
+    kind: "number",
+    label: "Max price",
+    key: "maxPrice",
+    step: 25000,
+    format: formatCurrency,
+    min: 0
+  },
+  {
+    id: "min-profit",
+    kind: "number",
+    label: "Min profit",
+    key: "minProfit",
+    step: 5000,
+    format: formatCurrency,
+    min: 0
+  },
+  {
+    id: "max-profit",
+    kind: "number",
+    label: "Max profit",
+    key: "maxProfit",
+    step: 5000,
+    format: formatCurrency,
+    min: 0
+  },
+  {
+    id: "min-revenue",
+    kind: "number",
+    label: "Min revenue",
+    key: "minRevenue",
+    step: 10000,
+    format: formatCurrency,
+    min: 0
+  },
+  {
+    id: "max-revenue",
+    kind: "number",
+    label: "Max revenue",
+    key: "maxRevenue",
+    step: 10000,
+    format: formatCurrency,
+    min: 0
+  },
+  {
+    id: "min-coc",
+    kind: "number",
+    label: "Min CoC",
+    key: "minCoc",
+    step: 0.05,
+    format: formatPercent,
+    min: 0
+  },
+  {
+    id: "max-coc",
+    kind: "number",
+    label: "Max CoC",
+    key: "maxCoc",
+    step: 0.05,
+    format: formatPercent,
+    min: 0
+  },
+  {
+    id: "min-irr",
+    kind: "number",
+    label: "Min IRR",
+    key: "minIrr",
+    step: 0.05,
+    format: formatPercent,
+    min: 0
+  },
+  {
+    id: "max-irr",
+    kind: "number",
+    label: "Max IRR",
+    key: "maxIrr",
+    step: 0.05,
+    format: formatPercent,
+    min: 0
+  },
+  {
+    id: "min-dscr",
+    kind: "number",
+    label: "Min DSCR",
+    key: "minDscr",
+    step: 0.1,
+    format: formatMetric,
+    min: 0
+  },
+  {
+    id: "max-dscr",
+    kind: "number",
+    label: "Max DSCR",
+    key: "maxDscr",
+    step: 0.1,
+    format: formatMetric,
+    min: 0
+  },
+  {
+    id: "min-moic",
+    kind: "number",
+    label: "Min MOIC",
+    key: "minMoic",
+    step: 0.25,
+    format: formatMetric,
+    min: 0
+  },
+  {
+    id: "max-moic",
+    kind: "number",
+    label: "Max MOIC",
+    key: "maxMoic",
+    step: 0.25,
+    format: formatMetric,
+    min: 0
+  },
+  {
+    id: "min-days",
+    kind: "number",
+    label: "Min days",
+    key: "minDaysOnMarket",
+    step: 5,
+    format: formatDays,
+    min: 0
+  },
+  {
+    id: "max-days",
+    kind: "number",
+    label: "Max days",
+    key: "maxDaysOnMarket",
+    step: 5,
+    format: formatDays,
+    min: 0
+  }
+];
+
+const formatRangeValue = (
+  min: number | undefined,
+  max: number | undefined,
+  formatter: (value: number) => string
+): string => {
+  if (typeof min === "number" && typeof max === "number") {
+    return `${formatter(min)}-${formatter(max)}`;
+  }
+  if (typeof min === "number") {
+    return `>=${formatter(min)}`;
+  }
+  if (typeof max === "number") {
+    return `<=${formatter(max)}`;
+  }
+  return "";
+};
+
+const formatFilterValue = (
+  value: number | undefined,
+  formatter: (value: number) => string
+): string => {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    return "any";
+  }
+  return formatter(value);
+};
+
+const buildFiltersSummary = (filters: FilterState): string => {
+  const parts: string[] = [];
+
+  if (filters.types.length > 0) {
+    parts.push(`Types: ${filters.types.join(", ")}`);
+  }
+
+  const priceRange = formatRangeValue(filters.minPrice, filters.maxPrice, formatCurrency);
+  if (priceRange) {
+    parts.push(`Price ${priceRange}`);
+  }
+
+  const profitRange = formatRangeValue(filters.minProfit, filters.maxProfit, formatCurrency);
+  if (profitRange) {
+    parts.push(`Profit ${profitRange}`);
+  }
+
+  const revenueRange = formatRangeValue(filters.minRevenue, filters.maxRevenue, formatCurrency);
+  if (revenueRange) {
+    parts.push(`Revenue ${revenueRange}`);
+  }
+
+  const cocRange = formatRangeValue(filters.minCoc, filters.maxCoc, formatPercent);
+  if (cocRange) {
+    parts.push(`CoC ${cocRange}`);
+  }
+
+  const irrRange = formatRangeValue(filters.minIrr, filters.maxIrr, formatPercent);
+  if (irrRange) {
+    parts.push(`IRR ${irrRange}`);
+  }
+
+  const dscrRange = formatRangeValue(filters.minDscr, filters.maxDscr, formatMetric);
+  if (dscrRange) {
+    parts.push(`DSCR ${dscrRange}`);
+  }
+
+  const moicRange = formatRangeValue(filters.minMoic, filters.maxMoic, formatMetric);
+  if (moicRange) {
+    parts.push(`MOIC ${moicRange}`);
+  }
+
+  const daysRange = formatRangeValue(filters.minDaysOnMarket, filters.maxDaysOnMarket, formatDays);
+  if (daysRange) {
+    parts.push(`Days ${daysRange}`);
+  }
+
+  if (parts.length === 0) {
+    return "Filters: none";
+  }
+
+  return `Filters: ${parts.join(" | ")}`;
+};
+
+const buildSearchOptions = (filters: FilterState): ListingsSearchOptions => ({
+  types: filters.types.length > 0 ? filters.types : undefined,
+  minPrice: filters.minPrice,
+  maxPrice: filters.maxPrice,
+  minProfit: filters.minProfit,
+  maxProfit: filters.maxProfit,
+  minRevenue: filters.minRevenue,
+  maxRevenue: filters.maxRevenue,
+  minCoc: filters.minCoc,
+  maxCoc: filters.maxCoc,
+  minIrr: filters.minIrr,
+  maxIrr: filters.maxIrr,
+  minDscr: filters.minDscr,
+  maxDscr: filters.maxDscr,
+  minMoic: filters.minMoic,
+  maxMoic: filters.maxMoic,
+  minDaysOnMarket: filters.minDaysOnMarket,
+  maxDaysOnMarket: filters.maxDaysOnMarket
+});
+
+const adjustNumericValue = (
+  current: number | undefined,
+  delta: number,
+  min = 0
+): number | undefined => {
+  if (typeof current !== "number" || !Number.isFinite(current)) {
+    if (delta < 0) {
+      return undefined;
+    }
+    const initial = Math.max(min, delta);
+    return Number(initial.toFixed(3));
+  }
+
+  const next = Number((current + delta).toFixed(3));
+  if (next < min) {
+    return undefined;
+  }
+  return next;
+};
 
 const resolveStatus = (listing: ProcessedListing): string => {
   if (listing.isDismissed) {
@@ -191,14 +503,21 @@ export const SourcingScreen: React.FC<SourcingScreenProps> = ({
     SORT_OPTIONS[0]?.defaultDirection ?? "asc"
   );
   const [showDetail, setShowDetail] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
+  const [activeFilterIndex, setActiveFilterIndex] = useState(0);
+  const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS);
   const isMountedRef = useRef(true);
 
-  const loadListings = useCallback(async () => {
+  const searchOptions = useMemo(() => buildSearchOptions(filters), [filters]);
+  const filterSummary = useMemo(() => buildFiltersSummary(filters), [filters]);
+
+  const loadListings = useCallback(
+    async (options: ListingsSearchOptions) => {
     setStatus("loading");
     setErrorMessage(null);
 
     try {
-      const response = await listingsClient.searchListings({});
+      const response = await listingsClient.searchListings(options);
       if (!isMountedRef.current) {
         return;
       }
@@ -211,14 +530,19 @@ export const SourcingScreen: React.FC<SourcingScreenProps> = ({
       setErrorMessage(resolveErrorMessage(error));
       setStatus("error");
     }
-  }, [listingsClient]);
+    },
+    [listingsClient]
+  );
 
   useEffect(() => {
-    void loadListings();
+    void loadListings(searchOptions);
+  }, [loadListings, searchOptions]);
+
+  useEffect(() => {
     return () => {
       isMountedRef.current = false;
     };
-  }, [loadListings]);
+  }, []);
 
   const isEmpty = useMemo(
     () => status === "ready" && listings.length === 0,
@@ -314,9 +638,78 @@ export const SourcingScreen: React.FC<SourcingScreenProps> = ({
     }
   }, [listings.length, pageCount, pageIndex, selectedIndex, status, totalCount]);
 
+  useEffect(() => {
+    if (showFilters) {
+      setActiveFilterIndex(0);
+    }
+  }, [showFilters]);
+
+  useEffect(() => {
+    setSelectedIndex(0);
+    setPageIndex(0);
+    setShowDetail(false);
+  }, [searchOptions]);
+
+  const toggleTypeFilter = useCallback((value: string) => {
+    setFilters((prev) => {
+      const nextTypes = prev.types.includes(value)
+        ? prev.types.filter((type) => type !== value)
+        : [...prev.types, value];
+      return {
+        ...prev,
+        types: nextTypes
+      };
+    });
+  }, []);
+
   useInput((input, key) => {
+    if (input === "f") {
+      setShowFilters((prev) => !prev);
+      return;
+    }
+
     if (input === "r") {
-      void loadListings();
+      void loadListings(searchOptions);
+      return;
+    }
+
+    if (showFilters) {
+      const filterCount = FILTER_ENTRIES.length;
+      const activeFilter = FILTER_ENTRIES[activeFilterIndex];
+
+      if (key?.upArrow) {
+        setActiveFilterIndex((prev) => Math.max(0, prev - 1));
+        return;
+      }
+
+      if (key?.downArrow) {
+        setActiveFilterIndex((prev) => Math.min(filterCount - 1, prev + 1));
+        return;
+      }
+
+      if (input === "c") {
+        setFilters({ ...DEFAULT_FILTERS, types: [] });
+        return;
+      }
+
+      if ((input === " " || key?.return) && activeFilter?.kind === "type") {
+        toggleTypeFilter(activeFilter.value);
+        return;
+      }
+
+      if ((key?.leftArrow || key?.rightArrow) && activeFilter?.kind === "number") {
+        const delta = key?.leftArrow ? -activeFilter.step : activeFilter.step;
+        setFilters((prev) => ({
+          ...prev,
+          [activeFilter.key]: adjustNumericValue(
+            prev[activeFilter.key] as number | undefined,
+            delta,
+            activeFilter.min ?? 0
+          )
+        }));
+        return;
+      }
+
       return;
     }
 
@@ -412,10 +805,35 @@ export const SourcingScreen: React.FC<SourcingScreenProps> = ({
     });
   }, [clampedSelectedIndex, pageListings, pageStart]);
 
+  const filterRows = useMemo(() => {
+    return FILTER_ENTRIES.map((entry, index) => {
+      let label: string;
+
+      if (entry.kind === "type") {
+        const isSelected = filters.types.includes(entry.value);
+        label = `${isSelected ? "[x]" : "[ ]"} ${entry.label}`;
+      } else {
+        const value = formatFilterValue(
+          filters[entry.key] as number | undefined,
+          entry.format
+        );
+        label = `${entry.label}: ${value}`;
+      }
+
+      const isActive = index === activeFilterIndex;
+      return {
+        key: entry.id,
+        line: `${isActive ? ">" : " "} ${label}`,
+        isActive
+      };
+    });
+  }, [activeFilterIndex, filters]);
+
   const sortLabel = activeSort ? activeSort.label : "Title";
   const sortSuffix = sortDirection === "asc" ? "asc" : "desc";
   const pageLabel =
     pageCount === 0 ? "Page 0/0" : `Page ${clampedPageIndex + 1}/${pageCount}`;
+  const summaryLine = `Results: ${totalCount} | ${filterSummary}`;
 
   return (
     <Box flexDirection="column" marginTop={1}>
@@ -430,10 +848,12 @@ export const SourcingScreen: React.FC<SourcingScreenProps> = ({
       ) : isEmpty ? (
         <Box flexDirection="column" marginTop={1}>
           <Text>No results</Text>
+          <Text dimColor>{summaryLine}</Text>
           <Text dimColor>{EMPTY_HINT}</Text>
         </Box>
       ) : (
         <Box flexDirection="column" marginTop={1}>
+          <Text dimColor>{summaryLine}</Text>
           <Text dimColor={true}>{headerLine}</Text>
           {rows.map((row) => (
             <Text key={row.key} color={row.isSelected ? "cyan" : undefined} bold={row.isSelected}>
@@ -445,7 +865,8 @@ export const SourcingScreen: React.FC<SourcingScreenProps> = ({
               {`${pageLabel} | Sort: ${sortLabel} (${sortSuffix})`}
             </Text>
             <Text dimColor>
-              Press up/down to move, enter for detail, n/p to page, s/S to sort, r to refresh.
+              Press up/down to move, enter for detail, n/p to page, s/S to sort, f to filter, r to
+              refresh.
             </Text>
           </Box>
           {showDetail && selectedListing ? (
@@ -465,6 +886,20 @@ export const SourcingScreen: React.FC<SourcingScreenProps> = ({
           ) : null}
         </Box>
       )}
+      {status === "ready" && showFilters ? (
+        <Box flexDirection="column" marginTop={1}>
+          <Text bold>Filters</Text>
+          <Text dimColor>
+            Press f to close, up/down to select, space to toggle types, left/right to adjust, c to
+            clear.
+          </Text>
+          {filterRows.map((row) => (
+            <Text key={row.key} color={row.isActive ? "cyan" : undefined} bold={row.isActive}>
+              {row.line}
+            </Text>
+          ))}
+        </Box>
+      ) : null}
     </Box>
   );
 };

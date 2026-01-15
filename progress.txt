@@ -67,3 +67,5 @@
 - Ran `pnpm typecheck` and `pnpm test`.
 - Added Sourcing listings table view with sorting, paging, selection, and detail pane plus an Ink test that drives keyboard input.
 - Ran `pnpm test`.
+- Added Sourcing filter drawer with type toggles and numeric range filters, plus result summary updates and UI tests/snapshots.
+- Ran `pnpm test`.

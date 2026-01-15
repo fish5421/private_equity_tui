@@ -1,5 +1,5 @@
 import React from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { SourcingScreen } from "../../src/tui/screens/SourcingScreen.js";
 import type { ListingsClient } from "../../src/tui/types.js";
 import type { ProcessedListing } from "../../src/services/listings.js";
@@ -62,6 +62,38 @@ describe("SourcingScreen", () => {
 
     await waitFor(() => view.getOutput().includes("No results"));
     expect(view.getOutput()).toMatchSnapshot();
+  });
+
+  it("toggles filter drawer and applies type filters", async () => {
+    const fixtures = [
+      createListing(1, { type: "SaaS" }),
+      createListing(2, { type: "Content" }),
+      createListing(3, { type: "SaaS" })
+    ];
+    const searchListings = vi.fn(async (options?: Parameters<ListingsClient["searchListings"]>[0]) => {
+      if (!options?.types || options.types.length === 0) {
+        return fixtures;
+      }
+      return fixtures.filter((listing) => options.types?.includes(listing.type));
+    });
+    const listingsClient = createListingsClient(searchListings);
+    const view = renderInk(<SourcingScreen listingsClient={listingsClient} />, {
+      width: 120,
+      height: 60
+    });
+
+    await waitFor(() => view.getOutput().includes("Results: 3"));
+
+    view.stdin.write("f");
+    await waitFor(() => view.getOutput().includes("Type: SaaS"));
+
+    view.stdin.write(" ");
+    await waitFor(() => view.getOutput().includes("Results: 2"));
+
+    expect(view.getOutput()).toContain("[x] Type: SaaS");
+    expect(searchListings).toHaveBeenLastCalledWith(
+      expect.objectContaining({ types: ["SaaS"] })
+    );
   });
 
   it("renders table view with selection, paging, and details", async () => {

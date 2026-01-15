@@ -10,6 +10,7 @@ exports[`TuiApp > renders navigation shell 1`] = `
  Listings
 
  No results
+ Results: 0 | Filters: none
  Try widening filters like type, price, or profit.
  Press 1-5 to switch tabs. Press q to quit.
 

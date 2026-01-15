@@ -5,6 +5,7 @@ exports[`SourcingScreen > shows empty state suggestions 1`] = `
 Listings
 
 No results
+Results: 0 | Filters: none
 Try widening filters like type, price, or profit."
 `;
 
