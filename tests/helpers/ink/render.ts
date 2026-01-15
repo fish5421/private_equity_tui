@@ -1,6 +1,7 @@
 import { render as inkRender } from "ink";
 import { PassThrough } from "node:stream";
 import type { ReactElement } from "react";
+import { afterEach } from "vitest";
 
 const stripAnsi = (value: string) => value.replace(/\u001b\[[0-9;]*m/g, "");
 
@@ -58,6 +59,10 @@ export const renderInk = (ui: ReactElement, options: RenderOptions = {}) => {
     debug: true,
     exitOnCtrlC: false,
     patchConsole: false
+  });
+
+  afterEach(() => {
+    instance.unmount();
   });
 
   return {

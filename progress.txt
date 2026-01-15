@@ -2,11 +2,13 @@
 - Use `node --import tsx` for TypeScript scripts to avoid tsx IPC socket failures in restricted environments.
 - NodeNext requires explicit `.js` extensions on relative imports.
 - Ink UI tests should use the custom `tests/helpers/ink/render.ts` renderer (PassThrough streams with stdin `ref`/`unref`).
+- Ink UI tests run single-threaded (`vitest.ui.config.ts` sets `threads: false`) and `renderInk` auto-unmounts after each test to avoid input collisions.
 - In Ink UI tests, send arrow keys as escape sequences (`\u001b[A`/`\u001b[B`) via stdin.
 - Use `tests/utils/freezeTime.ts` to pin Date.now (defaults to 2026-01-14T00:00:00Z) in time-based tests.
 - `UserPreferencesService` accepts a `now` option for deterministic timestamps in tests.
 - Mock LLM responses live in `tests/fixtures/llm/*.json`; set `PE_LLM_PROVIDER=mock` (optionally `PE_LLM_FIXTURES_DIR`) for deterministic fixtures.
 - CLI entrypoint is `src/cli/index.ts` and is invoked by `bin/pe.js` via `node --import tsx`.
+- Local pipeline stages are stored at `~/.pe/pipeline.db` as JSON (uses `XDG_CONFIG_HOME` when set).
 - Integration tests run single-threaded (see `vitest.integration.config.ts`) to avoid DynamoDB Local table contention.
 - Listing preference attributes are stored on listing items as `IsShortlisted`, `IsDismissed`, `UserNotes`, and `UserTags`, mapped to camelCase fields in `toListing`.
 - TUI screens can accept service clients via props to allow UI tests to mock data sources (e.g., `listingsClient`).
@@ -73,3 +75,9 @@
 - Added UI test coverage for preference actions and ran `pnpm typecheck` plus `pnpm test`.
 - Added agent runner/tool registry, Agent TUI screen with confirmation guardrails, mock fixture, and tests.
 - Ran `pnpm test:harness`, `pnpm typecheck`, and `pnpm test`.
+- Added AgentScreen command trace collapse plus raw JSON toggle, updated snapshots, and stabilized UI tests by auto-unmounting Ink renders and running UI tests single-threaded.
+- Ran `pnpm test`.
+- Added local pipeline storage at `~/.pe/pipeline.db`, plus `pe pipeline set-stage` and `pe pipeline list` commands with unit coverage.
+- Ran `pnpm typecheck` and `pnpm test`.
+- Synced AgentScreen input buffer ref updates to keep hotkey toggles responsive after running prompts.
+- Ran `pnpm test:harness`, `pnpm test:ui -- tests/ui/agentScreen.test.tsx`, and `pnpm test`.

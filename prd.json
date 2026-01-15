@@ -341,7 +341,7 @@
         "Ink test with mocked CLI adapter passes"
       ],
       "priority": 22,
-      "passes": false,
+      "passes": true,
       "notes": "",
       "status": "completed"
     },
@@ -372,9 +372,9 @@
         "Ink test with mock response passes"
       ],
       "priority": 24,
-      "passes": false,
+      "passes": true,
       "notes": "",
-      "status": "pending"
+      "status": "completed"
     },
     {
       "id": "US-025",
@@ -388,9 +388,9 @@
         "Typecheck passes"
       ],
       "priority": 25,
-      "passes": false,
+      "passes": true,
       "notes": "",
-      "status": "pending"
+      "status": "completed"
     },
     {
       "id": "US-026",

@@ -10,11 +10,56 @@ Plan
 - Search listings
 - Return top matches
 
-Commands
+Command Trace
 [ok] listings.search {"types":["SaaS"],"limit":2}
 
 Answer: Listings: listing-1, listing-2.
 
 >
-Press Enter to send. Press q to quit."
+Press Enter to send. Press c to toggle command trace. Press x to toggle raw JSON. Press q to quit."
+`;
+
+exports[`AgentScreen > toggles command trace and raw JSON panel 1`] = `
+"
+Agent
+Status: Ready
+Prompt: Find SaaS listings
+
+Plan
+- Search listings
+- Return top matches
+
+Command Trace (collapsed)
+
+Raw JSON (last command)
+{
+  "command": {
+    "tool": "listings.search",
+    "input": {
+      "types": [
+        "SaaS"
+      ],
+      "limit": 2
+    }
+  },
+  "tool": {
+    "name": "listings.search",
+    "description": "Search listings with filters.",
+    "isMutation": false
+  },
+  "status": "ok",
+  "output": [
+    {
+      "id": "listing-1"
+    },
+    {
+      "id": "listing-2"
+    }
+  ]
+}
+
+Answer: Listings: listing-1, listing-2.
+
+>
+Press Enter to send. Press c to toggle command trace. Press x to toggle raw JSON. Press q to quit."
 `;

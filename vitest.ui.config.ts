@@ -6,6 +6,7 @@ export default defineConfig({
     include: ["tests/ui/**/*.test.tsx"],
     setupFiles: ["tests/helpers/env.ts"],
     testTimeout: 10000,
-    clearMocks: true
+    clearMocks: true,
+    threads: false
   }
 });

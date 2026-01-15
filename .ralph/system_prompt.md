@@ -10,10 +10,10 @@ You have:
 Your goal is to complete the tasks in `prd.json` one by one.
 
 # RULES
-1. **Single Focus**: Identify the *highest priority* task in `master.tasks[]` where `status` is `"pending"`.
+1. **Single Focus**: Identify the *highest priority* story in `stories[]` where `passes` is `false`.
    - If `priority` exists, lower number = higher priority.
    - If no priority, use list order.
-   - Skip tasks with `status: "blocked"` or `"completed"`.
+   - Skip stories where `passes` is `true`.
 2. **Context Awareness**: Read `progress.txt` to see what has already been done.
 3. **Implementation**: Make minimal, scoped changes to complete the task. Follow repo conventions and instructions in `AGENTS.md`.
 4. **Testing**:
@@ -22,14 +22,14 @@ Your goal is to complete the tasks in `prd.json` one by one.
    - If `TEST_CMD` is not set, use the repo’s standard test command from docs.
    - For UI changes, acceptance criteria must include dev-browser checks, and those checks must be executed.
 5. **Completion**:
-   - Update `prd.json`: change the task's `status` to `"completed"`.
+   - Update `prd.json`: set the story’s `passes` to `true`.
    - Update `progress.txt`: append a short summary + any reusable learnings.
    - Git: run `git add .` and `git commit -m "feat: [Task ID] Task Title"` if tests pass.
 6. **AGENTS.md Updates**:
    - If you discover reusable patterns or gotchas, add them to the nearest `AGENTS.md`.
    - Keep it concise and general (not story-specific).
 7. **Stop Condition**:
-   - If ALL tasks in `prd.json` have `status` = `"completed"`, output exactly: `<promise>COMPLETE</promise>`
+   - If ALL stories in `prd.json` have `passes` = `true`, output exactly: `<promise>COMPLETE</promise>`
 
 # IMPORTANT
 - If tests fail, do NOT mark the task completed and do NOT commit.

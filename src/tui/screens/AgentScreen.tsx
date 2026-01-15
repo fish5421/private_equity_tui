@@ -22,6 +22,17 @@ type PromptState = {
 
 const defaultAgentClient = createAgentClient();
 
+const formatRawJson = (value: unknown): string => {
+  if (typeof value === "undefined") {
+    return "";
+  }
+  try {
+    return JSON.stringify(value, null, 2);
+  } catch {
+    return "";
+  }
+};
+
 const formatInput = (input: unknown): string => {
   if (typeof input === "undefined") {
     return "";
@@ -68,6 +79,8 @@ export const AgentScreen: React.FC<AgentScreenProps> = ({
   const inputBufferRef = useRef("");
   const [isRunning, setIsRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showCommandTrace, setShowCommandTrace] = useState(true);
+  const [showRawJson, setShowRawJson] = useState(false);
   const [confirmRequest, setConfirmRequest] = useState<AgentConfirmationRequest | null>(
     null
   );
@@ -82,11 +95,10 @@ export const AgentScreen: React.FC<AgentScreenProps> = ({
   }, []);
 
   const updateInputBuffer = useCallback((updater: string | ((prev: string) => string)) => {
-    setInputBuffer((prev) => {
-      const next = typeof updater === "function" ? updater(prev) : updater;
-      inputBufferRef.current = next;
-      return next;
-    });
+    const next =
+      typeof updater === "function" ? updater(inputBufferRef.current) : updater;
+    inputBufferRef.current = next;
+    setInputBuffer(next);
   }, []);
 
   const runPrompt = useCallback(
@@ -98,6 +110,7 @@ export const AgentScreen: React.FC<AgentScreenProps> = ({
 
       setIsRunning(true);
       setError(null);
+      setShowRawJson(false);
       setPromptState({ prompt: trimmed, plan: [], commandResults: [], answer: "" });
       updateInputBuffer("");
 
@@ -118,6 +131,8 @@ export const AgentScreen: React.FC<AgentScreenProps> = ({
     [agentClient, handleConfirm, updateInputBuffer]
   );
 
+  const hasCommandResults = (promptState?.commandResults.length ?? 0) > 0;
+
   useInput((input, key) => {
     if (confirmRequest) {
       if (input.toLowerCase() === "y") {
@@ -134,6 +149,18 @@ export const AgentScreen: React.FC<AgentScreenProps> = ({
 
     if (isRunning) {
       return;
+    }
+
+    if (!inputBufferRef.current && hasCommandResults) {
+      if (input === "c") {
+        setShowCommandTrace((prev) => !prev);
+        return;
+      }
+
+      if (input === "x") {
+        setShowRawJson((prev) => !prev);
+        return;
+      }
     }
 
     if (input.includes("\n") || input.includes("\r")) {
@@ -163,6 +190,16 @@ export const AgentScreen: React.FC<AgentScreenProps> = ({
   });
 
   const activePrompt = useMemo(() => buildPromptState(promptState), [promptState]);
+  const lastCommandResult = useMemo(() => {
+    if (activePrompt.commandResults.length === 0) {
+      return null;
+    }
+    return activePrompt.commandResults[activePrompt.commandResults.length - 1];
+  }, [activePrompt.commandResults]);
+  const rawJson = useMemo(
+    () => (lastCommandResult ? formatRawJson(lastCommandResult) : ""),
+    [lastCommandResult]
+  );
 
   const statusLine = useMemo(() => {
     if (confirmRequest) {
@@ -191,15 +228,23 @@ export const AgentScreen: React.FC<AgentScreenProps> = ({
       ) : null}
       {activePrompt.commandResults.length > 0 ? (
         <Box flexDirection="column" marginTop={1}>
-          <Text>Commands</Text>
-          {activePrompt.commandResults.map((result, index) => (
-            <Box flexDirection="column" key={`${result.command.tool}-${index}`}>
-              <Text>{formatCommandLine(result)}</Text>
-              {result.status === "error" && result.error ? (
-                <Text color="red">Error: {result.error}</Text>
-              ) : null}
-            </Box>
-          ))}
+          <Text>{showCommandTrace ? "Command Trace" : "Command Trace (collapsed)"}</Text>
+          {showCommandTrace
+            ? activePrompt.commandResults.map((result, index) => (
+                <Box flexDirection="column" key={`${result.command.tool}-${index}`}>
+                  <Text>{formatCommandLine(result)}</Text>
+                  {result.status === "error" && result.error ? (
+                    <Text color="red">Error: {result.error}</Text>
+                  ) : null}
+                </Box>
+              ))
+            : null}
+        </Box>
+      ) : null}
+      {showRawJson && rawJson ? (
+        <Box flexDirection="column" marginTop={1}>
+          <Text>Raw JSON (last command)</Text>
+          <Text>{rawJson}</Text>
         </Box>
       ) : null}
       {activePrompt.answer ? (
@@ -214,7 +259,10 @@ export const AgentScreen: React.FC<AgentScreenProps> = ({
           <Text>{`> ${inputBuffer}`}</Text>
         )}
       </Box>
-      <Text dimColor>Press Enter to send. Press q to quit.</Text>
+      <Text dimColor>
+        Press Enter to send. Press c to toggle command trace. Press x to toggle raw JSON.
+        Press q to quit.
+      </Text>
     </Box>
   );
 };

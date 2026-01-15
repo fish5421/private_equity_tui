@@ -7,6 +7,7 @@ import { formatOutput, resolveOutputMode, type CliOutputOptions } from "./output
 import { registerAnalysisCommands } from "./analysis.js";
 import { registerListingsCommands } from "./listings.js";
 import { registerPrefsCommands } from "./prefs.js";
+import { registerPipelineCommands } from "./pipeline.js";
 import { runTui } from "../tui/index.js";
 
 type PackageJson = {
@@ -53,6 +54,7 @@ const createProgram = (): Command => {
   registerListingsCommands(program);
   registerPrefsCommands(program);
   registerAnalysisCommands(program);
+  registerPipelineCommands(program);
   const configCommand = program.command("config").description("Manage CLI configuration");
   configCommand
     .command("set")
@@ -93,7 +95,6 @@ const createProgram = (): Command => {
         process.exitCode = 1;
       }
     });
-  program.command("pipeline").description("Track pipeline stages");
   program.command("report").description("Generate reports");
   program
     .command("tui")

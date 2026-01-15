@@ -126,10 +126,13 @@ describe("MyRepository", () => {
 ### CLI
 
 - CLI entrypoint lives at `src/cli/index.ts` and is executed via `bin/pe.js` using `node --import tsx`.
+- Local pipeline stages are stored at `~/.pe/pipeline.db` as JSON (uses `XDG_CONFIG_HOME` when set).
 
 ### TUI
 
 - Prefer injecting service clients into TUI screens via props so UI tests can mock data sources (e.g., `listingsClient`).
+- Keep Ink UI tests single-threaded (`vitest.ui.config.ts` sets `threads: false`) to avoid input event collisions; `renderInk` auto-unmounts after each test.
+- When using `useInput` hotkeys gated on an input buffer, keep any refs in sync immediately to avoid stale values.
 
 ## Planning
 
