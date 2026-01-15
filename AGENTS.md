@@ -211,6 +211,7 @@ If `tsx` fails with EPERM on IPC sockets, run scripts with `node --import tsx` i
 
 - NodeNext builds require explicit `.js` extensions on relative imports.
 - Ink UI tests should use the custom renderer in `tests/helpers/ink/render.ts`; `ink-testing-library` fails under ESM because it `require()`s Ink (TLA) and stdin must expose `ref`/`unref`.
+- For Ink UI tests, send arrow key presses with escape sequences (`\u001b[A`/`\u001b[B`) via stdin.
 
 ## References
 

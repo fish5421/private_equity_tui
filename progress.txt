@@ -2,6 +2,7 @@
 - Use `node --import tsx` for TypeScript scripts to avoid tsx IPC socket failures in restricted environments.
 - NodeNext requires explicit `.js` extensions on relative imports.
 - Ink UI tests should use the custom `tests/helpers/ink/render.ts` renderer (PassThrough streams with stdin `ref`/`unref`).
+- In Ink UI tests, send arrow keys as escape sequences (`\u001b[A`/`\u001b[B`) via stdin.
 - Use `tests/utils/freezeTime.ts` to pin Date.now (defaults to 2026-01-14T00:00:00Z) in time-based tests.
 - `UserPreferencesService` accepts a `now` option for deterministic timestamps in tests.
 - Mock LLM responses live in `tests/fixtures/llm/*.json`; set `PE_LLM_PROVIDER=mock` (optionally `PE_LLM_FIXTURES_DIR`) for deterministic fixtures.
@@ -64,3 +65,5 @@
 - Added SourcingScreen loading/error/empty states with retry hints and wired it into the Sourcing tab.
 - Added UI tests and snapshots for SourcingScreen states and updated TuiApp snapshots with mocked listings client.
 - Ran `pnpm typecheck` and `pnpm test`.
+- Added Sourcing listings table view with sorting, paging, selection, and detail pane plus an Ink test that drives keyboard input.
+- Ran `pnpm test`.

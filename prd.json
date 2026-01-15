@@ -310,9 +310,9 @@
         "Ink test with fixtures and keyboard input passes"
       ],
       "priority": 20,
-      "passes": false,
+      "passes": true,
       "notes": "",
-      "status": "pending"
+      "status": "completed"
     },
     {
       "id": "US-021",

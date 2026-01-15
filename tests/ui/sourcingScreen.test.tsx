@@ -12,6 +12,30 @@ const createListingsClient = (
   searchListings
 });
 
+const createListing = (index: number, overrides: Partial<ProcessedListing> = {}): ProcessedListing => ({
+  id: `listing-${index}`,
+  title: `Listing ${index}`,
+  type: index % 2 === 0 ? "SaaS" : "Content",
+  askingPrice: 100000 + index * 5000,
+  annualRevenue: 80000 + index * 2000,
+  annualProfit: 20000 + index * 1000,
+  dateListed: "2025-12-01T00:00:00Z",
+  dateFounded: "2019-01-01T00:00:00Z",
+  location: index % 2 === 0 ? "New York, NY" : "Remote",
+  isVerified: index % 2 === 0,
+  isRecast: index % 3 === 0,
+  isShortlisted: false,
+  isDismissed: false,
+  userNotes: null,
+  userTags: [],
+  cashOnCashReturn: 0.18 + index * 0.01,
+  irr5yrUnlevered: 0.12 + index * 0.005,
+  moic: 1.5 + index * 0.1,
+  dscr: 1.2 + index * 0.05,
+  daysOnMarket: 5 + index,
+  ...overrides
+});
+
 describe("SourcingScreen", () => {
   it("shows loading state with spinner", async () => {
     const pending = new Promise<ProcessedListing[]>(() => {});
@@ -38,5 +62,27 @@ describe("SourcingScreen", () => {
 
     await waitFor(() => view.getOutput().includes("No results"));
     expect(view.getOutput()).toMatchSnapshot();
+  });
+
+  it("renders table view with selection, paging, and details", async () => {
+    const fixtures = Array.from({ length: 10 }, (_, index) => createListing(index + 1));
+    const listingsClient = createListingsClient(async () => fixtures);
+    const view = renderInk(<SourcingScreen listingsClient={listingsClient} />, {
+      width: 120,
+      height: 30
+    });
+
+    await waitFor(() => view.getOutput().includes("Title"));
+    expect(view.getOutput()).toContain(">Listing 1");
+
+    view.stdin.write("\u001b[B");
+    await waitFor(() => view.getOutput().includes(">Listing 2"));
+
+    view.stdin.write("n");
+    await waitFor(() => view.getOutput().includes("Page 2/2"));
+    await waitFor(() => view.getOutput().includes(">Listing 9"));
+
+    view.stdin.write("\r");
+    await waitFor(() => view.getOutput().includes("Detail: Listing 9"));
   });
 });
