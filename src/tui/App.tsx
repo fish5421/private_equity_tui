@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from "react";
 import { Box, Text, useApp, useInput } from "ink";
 import { StatusBar } from "./components/StatusBar.js";
+import { AgentScreen } from "./screens/AgentScreen.js";
 import { SourcingScreen } from "./screens/SourcingScreen.js";
-import type { ListingsClient, PreferencesClient } from "./types.js";
+import type { AgentClient, ListingsClient, PreferencesClient } from "./types.js";
 
 type TabDefinition = {
   id: "sourcing" | "pipeline" | "analysis" | "reports" | "agent";
@@ -50,9 +51,14 @@ const getTabByShortcut = (shortcut: string): TabDefinition | undefined =>
 export type TuiAppProps = {
   listingsClient?: ListingsClient;
   preferencesClient?: PreferencesClient;
+  agentClient?: AgentClient;
 };
 
-export const TuiApp: React.FC<TuiAppProps> = ({ listingsClient, preferencesClient }) => {
+export const TuiApp: React.FC<TuiAppProps> = ({
+  listingsClient,
+  preferencesClient,
+  agentClient
+}) => {
   const { exit } = useApp();
   const [activeTabId, setActiveTabId] = useState<TabDefinition["id"]>(
     TAB_DEFINITIONS[0].id
@@ -81,12 +87,16 @@ export const TuiApp: React.FC<TuiAppProps> = ({ listingsClient, preferencesClien
       );
     }
 
+    if (activeTabId === "agent") {
+      return <AgentScreen agentClient={agentClient} />;
+    }
+
     return (
       <Box marginTop={1}>
         <Text dimColor>Coming soon.</Text>
       </Box>
     );
-  }, [activeTabId, listingsClient]);
+  }, [activeTabId, listingsClient, preferencesClient, agentClient]);
 
   return (
     <Box flexDirection="column" padding={1}>

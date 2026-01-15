@@ -1,0 +1,6 @@
+{
+  "id": "mock-agent-plan-1",
+  "model": "mock-llm-v1",
+  "content": "{\n  \"plan\": [\"Search listings\", \"Return top matches\"],\n  \"commands\": [\n    {\"tool\": \"listings.search\", \"input\": {\"types\": [\"SaaS\"], \"limit\": 2}}\n  ]\n}",
+  "prompt": "Agent plan request: Find SaaS listings"
+}

@@ -14,3 +14,5 @@ export type PreferencesClient = {
   setNotes(listingId: string, notes: string): Promise<string>;
   setTags(listingId: string, tags: string[]): Promise<string[]>;
 };
+
+export type { AgentClient } from "../services/agent/types.js";

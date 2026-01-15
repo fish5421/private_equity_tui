@@ -357,9 +357,9 @@
         "Test with PE_LLM_PROVIDER=mock passes"
       ],
       "priority": 23,
-      "passes": false,
+      "passes": true,
       "notes": "",
-      "status": "pending"
+      "status": "completed"
     },
     {
       "id": "US-024",

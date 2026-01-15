@@ -1,0 +1,20 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`AgentScreen > accepts input and shows plan and answer 1`] = `
+"
+Agent
+Status: Ready
+Prompt: Find SaaS listings
+
+Plan
+- Search listings
+- Return top matches
+
+Commands
+[ok] listings.search {"types":["SaaS"],"limit":2}
+
+Answer: Listings: listing-1, listing-2.
+
+>
+Press Enter to send. Press q to quit."
+`;

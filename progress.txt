@@ -71,3 +71,5 @@
 - Ran `pnpm test`.
 - Added Sourcing detail pane preferences (shortlist/dismiss/notes/tags), scrollable description support, and a mocked preferences client path.
 - Added UI test coverage for preference actions and ran `pnpm typecheck` plus `pnpm test`.
+- Added agent runner/tool registry, Agent TUI screen with confirmation guardrails, mock fixture, and tests.
+- Ran `pnpm test:harness`, `pnpm typecheck`, and `pnpm test`.
