@@ -89,3 +89,5 @@
 - Ran `pnpm test:integration -- tests/integration/reportExport.test.ts`, `pnpm typecheck`, and `pnpm test`.
 - Added audit log service with append-only log storage, wired mutating CLI commands to record before/after summaries, and introduced `pe audit tail` plus audit log unit coverage.
 - Documented audit log path in `AGENTS.md` and ran `pnpm test:harness`, `pnpm typecheck`, `pnpm test:ui -- tests/ui/agentScreen.test.tsx`, and `pnpm test` (UI suite flaked once on agent screen, passed on rerun).
+- Added visual regression test harness using pixel diffs with `pngjs`/`pixelmatch`, baselines for sourcing table/listing detail/agent panel, and `pnpm test:visual` runner; bumped AgentScreen UI test timeout to reduce flakes.
+- Generated baselines with `UPDATE_VISUAL_BASELINES=1 pnpm test:visual`, verified with `pnpm test:visual`, then ran `pnpm typecheck`, `pnpm test:ui -- tests/ui/agentScreen.test.tsx`, and `pnpm test` (UI flake resolved after timeout increase).

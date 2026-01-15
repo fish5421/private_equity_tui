@@ -56,6 +56,7 @@ pnpm dynamodb:down
 | `pnpm test:unit` | Run unit tests | No |
 | `pnpm test:integration` | Run integration tests | Yes |
 | `pnpm test:ui` | Run UI component tests | No |
+| `pnpm test:visual` | Run TUI visual diff tests | No |
 | `pnpm test` | Run all tests | Yes |
 
 ### Type Checking

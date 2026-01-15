@@ -10,7 +10,7 @@ const createAgentClient = (response: AgentRunResult): AgentClient => ({
   runAgent: vi.fn(async () => response)
 });
 
-const waitOptions = { timeout: 3000 };
+const waitOptions = { timeout: 5000 };
 
 describe("AgentScreen", () => {
   it("accepts input and shows plan and answer", async () => {
