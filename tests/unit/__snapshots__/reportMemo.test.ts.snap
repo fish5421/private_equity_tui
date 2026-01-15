@@ -1,0 +1,59 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`generateMemoMarkdown > builds a memo with fixture-backed market insights 1`] = `
+"# Investment Memo: Recurring Revenue CRM
+Generated: 2026-01-14T00:00:00.000Z
+
+## Deal summary
+- Listing ID: saas-001
+- Type: SaaS
+- Location: Remote
+- Asking price: $350,000
+- Annual revenue: $180,000
+- Annual profit: $70,000
+- Listed: 2025-12-15T00:00:00Z
+- Founded: 2014-01-01T00:00:00Z
+- Verified: Yes
+- Recast: No
+- Shortlisted: Yes
+- Dismissed: No
+- Tags: vertical:crm, status:review
+- Notes: Strong retention. Need cohort data.
+
+Recurring revenue CRM for mid-market sales teams.
+
+## Market overview
+The SMB CRM market shows steady demand driven by workflow automation and integrations with sales stacks.
+
+## Competitive landscape
+Competition includes incumbent CRMs and vertical SaaS entrants; differentiation depends on onboarding speed, integrations, and retention.
+
+## Key metrics
+- Cash on cash return: 20.0%
+- IRR (5yr unlevered): 14.9%
+- MOIC: 2.00x
+- DSCR: 2.00x
+- Days on market: 30
+
+## Risks & mitigations
+- Risk: Margin sustainability risk. Mitigation: review cost structure and verify add-backs.
+- Risk: Revenue concentration. Mitigation: request cohort and top customer data.
+- Risk: Competitive pressure. Mitigation: validate differentiation and churn drivers.
+
+## Diligence status
+Template: saas-basic | Updated: 2026-01-14T00:00:00.000Z | Done: 1/8 (Doing: 1, Blocked: 1, Todo: 5)
+
+- [done] Verify churn cohorts
+- [doing] Review revenue concentration
+- [blocked] Validate gross margin stability
+- [todo] Confirm customer contract terms
+- [todo] Assess product roadmap health
+- [todo] Audit infrastructure costs
+- [todo] Review security and compliance posture
+- [todo] Evaluate competitive landscape
+
+## Scenario analysis
+Saved: 2026-01-14T00:00:00.000Z
+Parameters: leverage 50.0%, hold 5.00 yrs, exit multiple delta 0.00
+Results: IRR 23.0%, MOIC 2.40x, DSCR 1.80x, Cash on Cash 22.0%, Payback 3.40 yrs"
+`;

@@ -419,9 +419,9 @@
         "Snapshot test for memo content passes"
       ],
       "priority": 27,
-      "passes": false,
+      "passes": true,
       "notes": "",
-      "status": "pending"
+      "status": "completed"
     },
     {
       "id": "US-028",

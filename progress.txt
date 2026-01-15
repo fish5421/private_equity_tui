@@ -53,6 +53,8 @@
 - Ran `pnpm typecheck` and `pnpm test`.
 - Added a TUI status bar showing profile, DynamoDB endpoint, cache status, and LLM mode, plus updated snapshots.
 - Ran `pnpm test:harness`, `pnpm typecheck`, and `pnpm test`.
+- Added investment memo generation with LLM-backed market/competition sections, CLI `pe report memo`, and snapshot coverage.
+- Ran `pnpm test:harness`, `pnpm test:unit -- -u`, `pnpm typecheck`, and `pnpm test`.
 
 ## Blockers
 - None.

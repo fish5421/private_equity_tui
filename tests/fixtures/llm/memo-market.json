@@ -1,0 +1,6 @@
+{
+  "id": "mock-memo-market-1",
+  "model": "mock-llm-v1",
+  "content": "{\"marketOverview\":\"The SMB CRM market shows steady demand driven by workflow automation and integrations with sales stacks.\",\"competitiveLandscape\":\"Competition includes incumbent CRMs and vertical SaaS entrants; differentiation depends on onboarding speed, integrations, and retention.\"}",
+  "prompt": "Memo market and competition insights\nID: saas-001\nTitle: Recurring Revenue CRM\nType: SaaS\nAsking price: 350000\nAnnual revenue: 180000\nAnnual profit: 70000"
+}
