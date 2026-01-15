@@ -127,6 +127,7 @@ describe("MyRepository", () => {
 
 - CLI entrypoint lives at `src/cli/index.ts` and is executed via `bin/pe.js` using `node --import tsx`.
 - Local pipeline stages are stored at `~/.pe/pipeline.db` as JSON (uses `XDG_CONFIG_HOME` when set).
+- Audit log entries are stored at `~/.pe/audit.log` (uses `XDG_CONFIG_HOME` when set).
 
 ### TUI
 

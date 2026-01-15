@@ -11,6 +11,7 @@ import {
   type ScenarioParams,
   type ScenarioResult
 } from "../services/analysis.js";
+import { recordAuditEntry } from "../services/audit.js";
 import { UserPreferencesService, type SavedAnalysis } from "../services/dynamodb/preferences.js";
 
 type AnalysisRunOptions = {
@@ -97,6 +98,16 @@ const formatSavedAnalysisText = (data: SavedAnalysis): string => {
 
   return lines.join("\n");
 };
+
+const summarizeAnalysis = (analysis: SavedAnalysis | null): SavedAnalysis | null =>
+  analysis
+    ? {
+        id: analysis.id,
+        savedAt: analysis.savedAt,
+        params: analysis.params,
+        results: analysis.results
+      }
+    : null;
 
 const renderSavedAnalysisOutput = (data: SavedAnalysis, outputMode: OutputMode): string =>
   formatOutput(data, outputMode, {
@@ -245,7 +256,12 @@ export const registerAnalysisCommands = (program: Command): void => {
         };
 
         const preferences = new UserPreferencesService();
+        const before = await preferences.getAnalysisResults(id);
         const saved = await preferences.saveAnalysisResults(id, params, metrics);
+        await recordAuditEntry({
+          before: summarizeAnalysis(before),
+          after: summarizeAnalysis(saved)
+        });
 
         const outputMode = await resolveOutputMode(command.optsWithGlobals<CliOutputOptions>());
         const output = renderSavedAnalysisOutput(saved, outputMode);

@@ -1,13 +1,16 @@
 import { Command } from "commander";
 import { formatOutput, resolveOutputMode, type CliOutputOptions, type OutputMode } from "./output.js";
+import { recordAuditEntry } from "../services/audit.js";
 import {
   CHECKLIST_TEMPLATES,
+  CHECKLIST_STATUSES,
   PipelineService,
   PIPELINE_STAGES,
   parseChecklistTemplate,
   parsePipelineStage,
   type ChecklistEntry,
   type ChecklistTemplate,
+  type ChecklistStatus,
   type PipelineEntry,
   type PipelineStage
 } from "../services/pipeline.js";
@@ -65,12 +68,58 @@ type ChecklistTaskRow = {
   status: string;
 };
 
+type PipelineSummary = {
+  id: string;
+  stage: PipelineStage;
+  lastUpdated: string;
+};
+
+type ChecklistSummary = {
+  id: string;
+  template: string;
+  lastUpdated: string;
+  counts: Record<ChecklistStatus, number>;
+};
+
 const checklistTableFormat = {
   columns: [
     { key: "task", header: "Task" },
     { key: "status", header: "Status" }
   ]
 } satisfies { columns: Array<{ key: keyof ChecklistTaskRow; header: string }> };
+
+const summarizePipelineEntry = (entry: PipelineEntry | null): PipelineSummary | null =>
+  entry
+    ? {
+        id: entry.id,
+        stage: entry.stage,
+        lastUpdated: entry.lastUpdated
+      }
+    : null;
+
+const countChecklistStatuses = (tasks: ChecklistEntry["tasks"]): Record<ChecklistStatus, number> =>
+  tasks.reduce<Record<ChecklistStatus, number>>(
+    (acc, task) => {
+      acc[task.status] += 1;
+      return acc;
+    },
+    CHECKLIST_STATUSES.reduce<Record<ChecklistStatus, number>>((acc, status) => {
+      acc[status] = 0;
+      return acc;
+    }, {} as Record<ChecklistStatus, number>)
+  );
+
+const summarizeChecklist = (entry: ChecklistEntry | null): ChecklistSummary | null => {
+  if (!entry) {
+    return null;
+  }
+  return {
+    id: entry.id,
+    template: entry.template,
+    lastUpdated: entry.lastUpdated,
+    counts: countChecklistStatuses(entry.tasks)
+  };
+};
 
 const formatChecklistText = (entry: ChecklistEntry): string => {
   const lines = [
@@ -117,7 +166,12 @@ export const registerPipelineCommands = (program: Command): void => {
         }
 
         const service = new PipelineService();
+        const before = await service.getEntry(id);
         const entry = await service.setStage(id, stage);
+        await recordAuditEntry({
+          before: summarizePipelineEntry(before),
+          after: summarizePipelineEntry(entry)
+        });
 
         const outputMode = await resolveOutputMode(command.optsWithGlobals<CliOutputOptions>());
         const output = formatOutput(entry, outputMode, {
@@ -173,7 +227,12 @@ export const registerPipelineCommands = (program: Command): void => {
         }
 
         const service = new PipelineService();
+        const before = await service.getChecklist(id);
         const entry = await service.initChecklist(id, template);
+        await recordAuditEntry({
+          before: summarizeChecklist(before),
+          after: summarizeChecklist(entry)
+        });
 
         const outputMode = await resolveOutputMode(command.optsWithGlobals<CliOutputOptions>());
         const output = renderChecklistOutput(entry, outputMode);
@@ -223,7 +282,12 @@ export const registerPipelineCommands = (program: Command): void => {
         }
 
         const service = new PipelineService();
+        const before = await service.getChecklist(id);
         const entry = await service.setChecklistTaskStatus(id, task, "done");
+        await recordAuditEntry({
+          before: summarizeChecklist(before),
+          after: summarizeChecklist(entry)
+        });
 
         const outputMode = await resolveOutputMode(command.optsWithGlobals<CliOutputOptions>());
         const output = renderChecklistOutput(entry, outputMode);

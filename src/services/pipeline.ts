@@ -280,6 +280,16 @@ export class PipelineService {
     return entry;
   }
 
+  async getEntry(listingId: string): Promise<PipelineEntry | null> {
+    const trimmedId = listingId.trim();
+    if (!trimmedId) {
+      throw new Error("Listing id is required.");
+    }
+
+    const store = await loadStore(this.path);
+    return store.items[trimmedId] ?? null;
+  }
+
   async initChecklist(listingId: string, template: ChecklistTemplate): Promise<ChecklistEntry> {
     const trimmedId = listingId.trim();
     if (!trimmedId) {

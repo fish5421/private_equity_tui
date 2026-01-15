@@ -5,11 +5,13 @@ import { Command } from "commander";
 import { getConfigValue, setConfigValue } from "../services/config/store.js";
 import { formatOutput, resolveOutputMode, type CliOutputOptions } from "./output.js";
 import { registerAnalysisCommands } from "./analysis.js";
+import { registerAuditCommands } from "./audit.js";
 import { registerListingsCommands } from "./listings.js";
 import { registerPrefsCommands } from "./prefs.js";
 import { registerPipelineCommands } from "./pipeline.js";
 import { registerReportCommands } from "./report.js";
 import { runTui } from "../tui/index.js";
+import { recordAuditEntry } from "../services/audit.js";
 
 type PackageJson = {
   name?: string;
@@ -57,6 +59,7 @@ const createProgram = (): Command => {
   registerAnalysisCommands(program);
   registerPipelineCommands(program);
   registerReportCommands(program);
+  registerAuditCommands(program);
   const configCommand = program.command("config").description("Manage CLI configuration");
   configCommand
     .command("set")
@@ -64,7 +67,18 @@ const createProgram = (): Command => {
     .argument("<key>", "Config key in dot notation")
     .argument("<value>", "Value to store")
     .action(async (key: string, value: string) => {
-      await setConfigValue(key, value);
+      try {
+        const before = await getConfigValue(key);
+        await setConfigValue(key, value);
+        const after = await getConfigValue(key);
+        await recordAuditEntry({
+          before: { key, value: before ?? null },
+          after: { key, value: after ?? null }
+        });
+      } catch (error) {
+        console.error(error instanceof Error ? error.message : String(error));
+        process.exitCode = 1;
+      }
     });
   configCommand
     .command("get")

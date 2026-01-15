@@ -1,5 +1,7 @@
 import { Command } from "commander";
+import { recordAuditEntry } from "../services/audit.js";
 import { UserPreferencesService } from "../services/dynamodb/preferences.js";
+import { getListingById, type ListingDetail } from "../services/dynamodb/queries.js";
 import { formatOutput, resolveOutputMode, type CliOutputOptions } from "./output.js";
 
 type ShortlistStatus = {
@@ -19,6 +21,14 @@ type NotesStatus = {
 
 type TagsStatus = {
   id: string;
+  userTags: string[];
+};
+
+type PreferencesSummary = {
+  id: string;
+  isShortlisted: boolean;
+  isDismissed: boolean;
+  userNotes: string | null;
   userTags: string[];
 };
 
@@ -61,17 +71,36 @@ const formatNotesText = (data: NotesStatus): string =>
 const formatTagsText = (data: TagsStatus): string =>
   `Updated tags for ${data.id}: ${formatTagsValue(data.userTags)}`;
 
+const summarizeListingPreferences = (listing: ListingDetail | null): PreferencesSummary | null => {
+  if (!listing) {
+    return null;
+  }
+  return {
+    id: listing.id,
+    isShortlisted: listing.isShortlisted,
+    isDismissed: listing.isDismissed,
+    userNotes: listing.userNotes ?? null,
+    userTags: listing.userTags ?? []
+  };
+};
+
 const runShortlist = async (
   id: string,
   isShortlisted: boolean,
   command: Command
 ): Promise<void> => {
   const preferences = new UserPreferencesService();
+  const before = await getListingById(id);
   if (isShortlisted) {
     await preferences.addToShortlist(id);
   } else {
     await preferences.removeFromShortlist(id);
   }
+  const after = await getListingById(id);
+  await recordAuditEntry({
+    before: summarizeListingPreferences(before),
+    after: summarizeListingPreferences(after)
+  });
 
   const outputMode = await resolveOutputMode(command.optsWithGlobals<CliOutputOptions>());
   const payload: ShortlistStatus = { id, isShortlisted };
@@ -100,7 +129,13 @@ const runNote = async (id: string, text: string, command: Command): Promise<void
     throw new Error("Note text is required.");
   }
 
+  const before = await getListingById(id);
   const savedNotes = await preferences.setNotes(id, normalizedText);
+  const after = await getListingById(id);
+  await recordAuditEntry({
+    before: summarizeListingPreferences(before),
+    after: summarizeListingPreferences(after)
+  });
   const outputMode = await resolveOutputMode(command.optsWithGlobals<CliOutputOptions>());
   const payload: NotesStatus = { id, userNotes: savedNotes };
   const output = formatOutput(payload, outputMode, {
@@ -128,9 +163,15 @@ const runTag = async (id: string, options: TagCommandOptions, command: Command):
   }
 
   const preferences = new UserPreferencesService();
+  const before = await getListingById(id);
   const userTags = add
     ? await preferences.addTag(id, tag)
     : await preferences.removeTag(id, tag);
+  const after = await getListingById(id);
+  await recordAuditEntry({
+    before: summarizeListingPreferences(before),
+    after: summarizeListingPreferences(after)
+  });
 
   const outputMode = await resolveOutputMode(command.optsWithGlobals<CliOutputOptions>());
   const payload: TagsStatus = { id, userTags };
@@ -154,11 +195,17 @@ const runDismiss = async (
   command: Command
 ): Promise<void> => {
   const preferences = new UserPreferencesService();
+  const before = await getListingById(id);
   if (isDismissed) {
     await preferences.dismissListing(id);
   } else {
     await preferences.undismissListing(id);
   }
+  const after = await getListingById(id);
+  await recordAuditEntry({
+    before: summarizeListingPreferences(before),
+    after: summarizeListingPreferences(after)
+  });
 
   const outputMode = await resolveOutputMode(command.optsWithGlobals<CliOutputOptions>());
   const payload: DismissStatus = { id, isDismissed };
