@@ -434,9 +434,9 @@
         "Test verifies line count matches shortlist count + 1"
       ],
       "priority": 28,
-      "passes": false,
+      "passes": true,
       "notes": "",
-      "status": "pending"
+      "status": "completed"
     },
     {
       "id": "US-029",

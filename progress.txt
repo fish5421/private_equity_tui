@@ -85,3 +85,5 @@
 - Ran `pnpm test:harness`, `pnpm test:ui -- tests/ui/agentScreen.test.tsx`, and `pnpm test`.
 - Added due diligence checklist templates with pipeline checklist init/status/complete commands and unit coverage.
 - Ran `pnpm test:harness`, `pnpm typecheck`, and `pnpm test` (UI suite flaked once, passed on rerun).
+- Added shortlist CSV export service plus `pe report export --shortlist` CLI wiring and integration coverage for CSV line counts.
+- Ran `pnpm test:integration -- tests/integration/reportExport.test.ts`, `pnpm typecheck`, and `pnpm test`.
