@@ -57,6 +57,7 @@ pnpm dynamodb:down
 | `pnpm test:integration` | Run integration tests | Yes |
 | `pnpm test:ui` | Run UI component tests | No |
 | `pnpm test:visual` | Run TUI visual diff tests | No |
+| `pnpm test:e2e` | Run TUI pseudo-terminal E2E tests | No |
 | `pnpm test` | Run all tests | Yes |
 
 ### Type Checking
@@ -211,6 +212,10 @@ pnpm test:harness
 ### TSX IPC Issues
 
 If `tsx` fails with EPERM on IPC sockets, run scripts with `node --import tsx` instead.
+
+### PTY/E2E Gotchas
+
+- If `node-pty` throws `posix_spawnp failed`, ensure its `spawn-helper` binary is executable (the E2E test will try to `chmod` it).
 
 ### ESM/Ink Gotchas
 
