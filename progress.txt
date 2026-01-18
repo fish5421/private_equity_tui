@@ -93,3 +93,9 @@
 - Generated baselines with `UPDATE_VISUAL_BASELINES=1 pnpm test:visual`, verified with `pnpm test:visual`, then ran `pnpm typecheck`, `pnpm test:ui -- tests/ui/agentScreen.test.tsx`, and `pnpm test` (UI flake resolved after timeout increase).
 - Added node-pty E2E test for TUI navigation and ensured `spawn-helper` is executable so PTY spawns succeed.
 - Ran `pnpm test:harness`, `pnpm test:e2e`, `pnpm typecheck`, and `pnpm test`.
+## 2026-01-17 - Issue #2: Dry run: loop + UI integration smoke test
+- What was done: Completed dry-run loop workflow with no source changes.
+- Key decisions made: None.
+- Files changed: progress.txt.
+- Blockers or notes for next iteration: None.
+---
